@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent TV</title>
+<link rel="stylesheet" href="/style.css">
+<script src="/page.js" type="module"></script>
+</head>
+<body>
+<main id="tv">
+  <svg id="antenna" viewBox="0 0 230 76" aria-hidden="true"><g stroke="#77796d" stroke-width="4" stroke-linecap="round"><path d="M108 74 26 8M122 74 206 14"/></g><g fill="#55574c"><circle cx="26" cy="8" r="5"/><circle cx="206" cy="14" r="5"/><path d="M92 76a23 16 0 0 1 46 0z"/></g></svg>
+  <svg id="cloth" viewBox="0 0 600 64" preserveAspectRatio="none" aria-hidden="true"><path id="lace" fill="#f7f3e6"/><g id="holes" fill="#7a4a2a"/></svg>
+  <div id="box">
+    <div id="frame"><div id="screen">
+      <section class="page" id="home">
+        <div class="top"><span>CH 00</span><span class="state"></span></div>
+        <h1>What do you want to watch?</h1>
+        <div id="apps">
+          <button type="button" id="go1"><em>1</em><span><strong>Watch Claude</strong><small>See what is worth a look. Correct it while it works.</small></span></button>
+          <button type="button" id="go2"><em>2</em><span><strong>Meet someone</strong><small>Someone who is building something too.</small></span></button>
+        </div>
+        <p class="soft">Runs on this computer. Uses none of your Claude limit, except the few words of a note you send to Claude.</p>
+      </section>
+
+      <section class="page" id="show" hidden>
+        <div class="top"><span id="ch"></span><span class="state"></span></div>
+        <div id="split">
+          <div class="col" id="watch">
+            <div id="bar"><select id="which" aria-label="Claude session" hidden></select><button type="button" id="only" class="link" aria-pressed="false">Only what is worth a look</button></div>
+            <p id="nothing" class="soft"></p>
+            <ul id="steps"></ul>
+            <p id="rules" class="soft">Picked by simple word rules, not by AI. They can be wrong.</p>
+            <form id="tell"><input id="note" maxlength="1000" autocomplete="off" aria-label="Tell Claude something" placeholder="Tell Claude, without stopping it"><button>Send</button></form>
+            <p id="told" class="soft" role="status"></p>
+          </div>
+
+          <div class="col" id="person">
+            <form id="setup">
+              <h2>Meet someone who is building too</h2>
+              <label for="line">What are you building, in one line?</label>
+              <input id="line" class="field" maxlength="120" autocomplete="off" required placeholder="a bus timetable in React">
+              <label for="mine">I write in</label>
+              <select id="mine" class="field"></select>
+              <label class="tick"><input type="checkbox" id="free"> <span>I am free now, even when Claude is not working</span></label>
+              <button class="big">Find someone</button>
+              <p class="soft">They see this line and your language. Nothing from your code, files or prompts.</p>
+            </form>
+            <div id="hold" hidden>
+              <h2 id="holdline" role="status"></h2>
+              <p id="holdmore" class="soft"></p>
+              <div class="choice"><button type="button" id="stop1">Stop looking</button><button type="button" id="rate1" hidden>Rate that chat</button></div>
+            </div>
+            <div id="room" hidden>
+              <div id="who"><canvas id="face" width="14" height="14" aria-hidden="true"></canvas><div><strong id="name"></strong><span id="same"></span></div></div>
+              <div id="doing"><small>Building</small><span id="job"></span></div>
+              <button type="button" id="lang" class="link" hidden></button>
+              <p id="langsay" class="soft" role="status" hidden></p>
+              <ul id="talk" aria-live="polite"></ul>
+              <p id="closing" role="status" hidden></p>
+              <form id="say"><input id="msg" maxlength="500" autocomplete="off" aria-label="Message" placeholder="Say hello"><button>Send</button></form>
+              <div id="acts"><button type="button" id="next">Next</button><button type="button" id="stop">Stop</button><button type="button" id="rate">Rate</button><button type="button" id="report">Report</button></div>
+            </div>
+          </div>
+        </div>
+      </section>
+      <div id="ask" role="dialog" aria-modal="true" aria-labelledby="askt" hidden></div>
+      <canvas id="noise" width="150" height="90" aria-hidden="true"></canvas>
+    </div></div>
+    <div id="panel"><button type="button" id="knob" aria-label="Change channel"><i></i><span>CHANNEL<br><b id="chn">0</b></span></button><div id="grille" aria-hidden="true"></div><button type="button" id="top">Keep on top</button></div>
+  </div>
+  <div id="legs" aria-hidden="true"></div>
+</main>
+<p id="away" hidden>The TV is in the small window that stays on top. Keep this tab open.</p>
+<p id="under"><a id="second" target="_blank" rel="noopener">Open a second TV, to try the chat with yourself</a></p>
+</body>
+</html>
