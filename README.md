@@ -1,0 +1,54 @@
+# Agent TV
+
+Your Claude is working. Watch what is worth a look, and meet someone who is building something too.
+
+![Channel 2: Claude's steps on the left, a chat with somebody who writes Portuguese on the right](docs/meet.png)
+
+*Early version. It runs on one computer only: the second person is you, in a second window. The people and files in the pictures are made up.*
+
+## Try it
+
+Needs Node 22 or newer, Chrome and Claude Code, on Windows.
+
+```
+node D:/agent-tv/tv.mjs D:/your-project
+```
+
+This adds hooks to that one project (`.claude/settings.local.json`), switches the TV on and opens it. Start a Claude Code job in the project and turn the knob to channel 1. For channel 2, click "Open a second TV" and tick "I am free now" there.
+
+Take the hooks out again: `node D:/agent-tv/tv.mjs off D:/your-project`
+
+## What it does
+
+| | |
+|---|---|
+| **1. Watch** | Every read, edit and command as it happens. Money, login, deletes, failed commands and a test changed without its code are marked, with the reason. These are word lists, not AI, and they can be wrong. |
+| **Correct** | Type a note, or press "Not this". Claude gets it after the step it is on, or just before it would finish. |
+| **2. Meet** | One line about what you build, then Next, Stop, Rate, Report. People whose lines share words meet first. When a Claude is done, the room closes in ten seconds. |
+| **Languages** | Chrome translates what the other person writes, on your computer. The first time per language it needs a click. Hindi in English letters is not translated. |
+| **Keep on top** | The TV moves into a small window above your other windows. |
+
+<img src="docs/popup.png" width="330" alt="The small window: an edit about money is marked in red">
+
+## Your Claude limit
+
+The TV never calls a model. The hook prints nothing unless you sent a note, so only the words of your own notes reach Claude. What it does cost is time: about 0.2 seconds per tool call on an 8 GB laptop, nearly all of it Node starting up.
+
+## Two walls
+
+- The other person sees the line you typed, your language and your messages. Never code, file names, folders or prompts.
+- What they write never reaches your Claude.
+
+`test/walls.test.mjs` checks both. The server listens on 127.0.0.1 only and refuses every call without its random key, or from another website.
+
+## Not ready for strangers
+
+Before this may go online it needs: a login (GitHub), 18 and over, somebody who reads reports, blocks that survive a restart, limits against spam, terms and a privacy page, legal advice, paid hosting, and enough people at the same hour that the room is not empty.
+
+## Tests
+
+`npm test` runs everything that needs no account. `node tools/steer.mjs` is the test with real Claude: three short Haiku jobs, pass mark 3 of 3. **It has not been run yet.**
+
+## Thanks
+
+No code was copied, but these taught us a lot: [waiting-room](https://github.com/Dav1dyang/waiting-room) (rooms that live as long as the wait, an honest count) and [Cowait](https://github.com/JaspinXu/Cowait) (notes through hooks, and that failed commands are a separate event).
