@@ -15,10 +15,11 @@ try {
   // Our own command stops before Claude sees it, so no job starts.
   if (/^\/code-company:/.test(input.prompt)) process.exit(0);
   // The same file home.mjs writes.
-  const { port, key } = JSON.parse(fs.readFileSync(path.join(process.env.CODE_COMPANY_HOME ?? path.join(os.homedir(), '.code-company'), 'state.json'), 'utf8'));
-  // Only short pieces travel, and only to this computer. Never the prompt, never what a file or a command returned.
+  const { port, key, pid } = JSON.parse(fs.readFileSync(path.join(process.env.CODE_COMPANY_HOME ?? path.join(os.homedir(), '.code-company'), 'state.json'), 'utf8'));
+  process.kill(pid, 0); // sends nothing, but throws when the TV is off: another program may have its port by now
+  // Only pieces travel, and only to this computer. Never the prompt, never what a file or a command returned.
   const tool = {};
-  for (const f of FIELDS) if (typeof input.tool_input?.[f] === 'string') tool[f] = input.tool_input[f].slice(0, 2000);
+  for (const f of FIELDS) if (typeof input.tool_input?.[f] === 'string') tool[f] = input.tool_input[f].slice(0, 20000);
   const body = JSON.stringify({
     event: input.hook_event_name, session: input.session_id, cwd: input.cwd, transcript: input.transcript_path,
     name: input.tool_name, id: input.tool_use_id, tool,

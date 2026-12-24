@@ -3,7 +3,9 @@ import test from 'node:test';
 import { createLobby, inCommon } from '../lobby.mjs';
 
 function room(...names) {
-  let time = 1e6; const got = {}, lobby = createLobby({ now: () => time, send: (id, m) => (got[id] ??= []).push(m) });
+  let time = 1e6; const got = {}, real = createLobby({ now: () => time, send: (id, m) => (got[id] ??= []).push(m) });
+  // Like the page: every call says which chat it is about, the one you are in or the last one.
+  const lobby = { ...real, act: (id, what, data) => real.act(id, what, { room: last(id, 'met')?.room, ...data }) };
   for (const n of names) lobby.enter(n, false);
   const last = (id, type) => (got[id] ?? []).filter(m => m.type === type).at(-1), count = (id, type) => (got[id] ?? []).filter(m => m.type === type).length;
   const join = (id, line, more) => lobby.act(id, 'join', { line, lang: 'en', free: true, ...more });
@@ -57,4 +59,19 @@ test('"meet again" needs a yes from both, and one yes is not told to the other',
 test('odd calls are refused', () => {
   const r = room('a'); for (const [what, data] of [['join', { line: ' ', lang: 'en' }], ['join', { line: 'x', lang: '<b>' }], ['say', { text: 'x' }], ['report'], ['constructor'], ['nope']]) assert.equal(r.lobby.act('a', what, data), false, what);
   assert.equal(r.lobby.act('ghost', 'stop'), false);
+});
+test('what was meant for the last person does not reach the next one', () => {
+  const r = room('a', 'b', 'c'); r.join('a', 'x1'); r.join('b', 'y1'); const old = r.last('a', 'met').room; r.join('c', 'z1'); r.lobby.act('b', 'stop');
+  assert.equal(r.last('a', 'met').line, 'z1');
+  for (const what of ['say', 'next', 'report', 'again']) assert.equal(r.lobby.act('a', what, { text: 'my phone is 98765', room: old }), false, what);
+  assert.equal(r.count('c', 'said') + r.count('c', 'bye'), 0); assert.equal(r.lobby.act('a', 'say', { text: 'hi' }), true); assert.equal(r.last('c', 'said').text, 'hi');
+});
+test('Report also works after the other one left, and a reported person is not counted as "others are here"', () => {
+  const r = room('a', 'b'); r.join('a', 'x1'); r.join('b', 'y1'); r.lobby.act('b', 'next'); assert.equal(r.lobby.act('a', 'report'), true);
+  r.pass(1e9); assert.equal(r.count('a', 'met'), 1); assert.equal(r.last('a', 'state').others, 0);
+});
+test('long lines and messages are cut, and closing the window ends the chat', () => {
+  const r = room('a', 'b'); r.join('a', 'x'.repeat(999)); r.join('b', 'y1'); assert.equal(r.last('b', 'met').line.length, 120);
+  r.lobby.act('a', 'say', { text: 'm'.repeat(9999) }); assert.equal(r.last('b', 'said').text.length, 500);
+  r.lobby.leave('a'); assert.equal(r.last('b', 'bye').why, 'stop'); assert.equal(r.last('b', 'state').state, 'looking');
 });

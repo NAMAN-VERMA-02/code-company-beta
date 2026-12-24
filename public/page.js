@@ -30,7 +30,9 @@ events.addEventListener('lobby', e => { const m = JSON.parse(e.data); lobby[m.ty
 events.onerror = () => { online = false; drawState(); };
 
 // ---------- channel 1 ----------
-const session = () => sessions.find(s => s.id === picked) ?? sessions[0];
+// Without a pick, stay with the one on the screen while it works. Two busy sessions would else take turns at every step.
+let shown = '';
+const session = () => { const s = sessions.find(x => x.id === picked) ?? sessions.find(x => x.id === shown && x.working) ?? sessions[0]; shown = s?.id; return s; };
 const clock = ms => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}`;
 function drawState() {
   const s = session(), text = !online ? ['The TV is off. Start it again with node tv.mjs'] : s?.working ? ['Claude is working, ', el('b', { textContent: clock(Date.now() - s.since) })] : ['Claude is not working'];
@@ -42,7 +44,7 @@ const drawn = new Map(); // id -> [what it was drawn from, element]
 function stepRow(s) {
   const li = el('li', { className: `${s.kind} ${s.level}` }, el('span', { className: 'k', textContent: s.kind === 'other' ? 'USE' : s.kind.toUpperCase() }), el('span', { className: 't', textContent: s.target }));
   if ((s.kind === 'read' && s.level !== 'skip') || s.kind === 'edit') {
-    const file = s.target.split(' in ').at(-1);
+    const file = s.file ?? s.target;
     li.append(el('button', { type: 'button', className: 'link', textContent: s.kind === 'read' ? 'Copy: this first' : 'Copy: not this', onclick: () => copy(s.kind === 'read' ? `Look at ${file} first, it matters more.` : `Do not change ${file}. If you already did, undo that change.`) }));
   }
   const why = s.state === 'now' ? 'Doing it now.' : s.why;
@@ -54,13 +56,15 @@ function stepRow(s) {
 function drawFeed() {
   const s = session();
   $.which.hidden = sessions.length < 2;
-  $.which.replaceChildren(...sessions.map(x => el('option', { value: x.id, textContent: `${x.name}${x.working ? ', working' : ''}`, selected: x === s })));
+  const list = [...sessions].sort((a, b) => a.id < b.id ? -1 : 1).map(x => [x.id, `${x.name}${x.working ? ', working' : ''}`]);
+  if ($.which.dataset.list !== `${list}`) { $.which.dataset.list = `${list}`; $.which.replaceChildren(...list.map(([value, textContent]) => el('option', { value, textContent }))); }
+  $.which.value = s?.id ?? '';
   $.nothing.textContent = s ? '' : 'No Claude seen yet. Start a job with Claude Code in the project you hooked up.';
   const items = s ? s.steps.sort((a, b) => a.at - b.at) : [], low = $.steps.scrollHeight - $.steps.scrollTop - $.steps.clientHeight < 40;
   for (const id of drawn.keys()) if (!items.some(i => i.id === id)) { drawn.get(id)[1].remove(); drawn.delete(id); }
   items.forEach((item, at) => {
     const from = JSON.stringify(item), old = drawn.get(item.id);
-    if (old?.[0] !== from) { const row = stepRow(item); old ? old[1].replaceWith(row) : null; drawn.set(item.id, [from, row]); }
+    if (old?.[0] !== from) { const row = stepRow(item), here = old?.[1].contains($.tv.ownerDocument.activeElement); old?.[1].replaceWith(row); if (here) row.querySelector('button')?.focus(); drawn.set(item.id, [from, row]); }
     const row = drawn.get(item.id)[1]; if ($.steps.children[at] !== row) $.steps.insertBefore(row, $.steps.children[at] ?? null);
   });
   if (low) $.steps.scrollTop = $.steps.scrollHeight;
@@ -78,32 +82,34 @@ $.only.onclick = () => { const on = $.steps.classList.toggle('only'); $.only.ari
 // ---------- channel 2 ----------
 const names = new Intl.DisplayNames(['en'], { type: 'language' });
 const LANGS = 'en hi pt es fr de it ja ko zh ar bn ta te mr ur ru id tr vi sw'.split(' ');
-const act = (what, more) => post(`/lobby/${what}`, { who, ...more });
-let chat = null, closing = 0; // chat: { lang, foreign: [{ box, text }], engine, on }
+const act = (what, more) => post(`/lobby/${what}`, { who, room, ...more });
+let chat = null, closing = 0, room = 0; // chat: { lang, foreign: [{ box, text }], engine, on }. room: the chat you are in, or the last one
 
 $.mine.replaceChildren(...LANGS.map(l => el('option', { value: l, textContent: names.of(l) })));
 $.mine.value = localStorage.lang ?? (LANGS.includes(navigator.language.slice(0, 2)) ? navigator.language.slice(0, 2) : 'en');
 $.line.value = localStorage.line ?? '';
 $.setup.onsubmit = e => { e.preventDefault(); localStorage.lang = $.mine.value; localStorage.line = $.line.value; act('join', { line: $.line.value, lang: $.mine.value, free: $.free.checked }); };
 for (const b of [$.stop, $.stop1]) b.onclick = () => act('stop');
-$.next.onclick = () => act('next');
-$.say.onsubmit = e => { e.preventDefault(); const text = $.msg.value.trim(); if (text) { $.msg.value = ''; act('say', { text }); } };
+$.next.onclick = () => { if (performance.now() - chat?.since > 700) act('next'); }; // a click on its way when somebody new came is not for them
+$.say.onsubmit = e => { e.preventDefault(); const text = $.msg.value.trim(); if (text) { $.msg.value = ''; act('say', { text }).then(ok => { if (!ok) $.talk.append(el('li', { className: 'soft', textContent: 'Not sent, they were gone.' })); }); } };
 
-let ended = '';
+let ended = '', was = '';
 function lobbyState({ state, others }) {
   chat = null; clearInterval(closing); $.closing.hidden = true;
   $.room.hidden = true; $.setup.hidden = state !== 'off'; $.hold.hidden = state === 'off';
-  if (state === 'off') ended = '';
+  if (state === 'off' || (was && was !== state)) ended = ''; // the goodbye stays until something changes
+  was = state; if (state === 'off') $.rate1.hidden = $.report1.hidden = true;
   $.holdline.textContent = ended || (state === 'resting' ? 'Your Claude is not working' : 'Looking for someone');
   $.holdmore.textContent = state === 'resting' ? 'You are back in the lobby when Claude starts its next job. Or press Stop, tick "I am free now" and look again.'
-    : others ? 'Others are here. You two just met, so this can take up to a minute.' : 'Nobody else is here right now. Keep watching Claude, this TV will tell you.';
+    : others ? 'Others are here, but you met them a moment ago. It can take up to a minute.' : 'Nobody else is here right now. Keep watching Claude, this TV will tell you.';
 }
-const bye = { next: ['', 'They went to the next person.'], stop: ['', 'They left.'], report: ['Reported. You two will never meet again.'], done: ['Your Claude is done, so the chat closed.', 'Their Claude is done, so the chat closed.'] };
+const bye = { next: ['', 'They went to the next person.'], stop: ['', 'They left.'], report: ['Reported. You two do not meet again while both TVs stay open.'], done: ['Your Claude is done, so the chat closed.', 'Their Claude is done, so the chat closed.'] };
 const lobby = {
   state: lobbyState,
-  met({ line, lang, why, same, again }) {
-    snow(600); $.ask.hidden = true; $.hold.hidden = $.setup.hidden = true; $.room.hidden = false; $.rate1.hidden = false;
-    chat = { lang, foreign: [], engine: null, on: false }; $.job.replaceChildren();
+  met({ room: id, line, lang, why, same, again }) {
+    snow(600); cover(false); $.hold.hidden = $.setup.hidden = true; $.room.hidden = $.rate1.hidden = $.report1.hidden = false;
+    room = id; was = ''; $.msg.value = ''; // half a message was for the last person
+    chat = { lang, foreign: [], engine: null, on: false, since: performance.now() }; $.job.replaceChildren();
     // Somebody new can be here before the goodbye was read.
     $.talk.replaceChildren(...(ended ? [el('li', { className: 'soft', textContent: `${ended} This is someone else.` })] : [])); ended = '';
     $.name.textContent = `Someone who writes ${names.of(lang)}`;
@@ -115,6 +121,7 @@ const lobby = {
     const low = $.talk.scrollHeight - $.talk.scrollTop - $.talk.clientHeight < 60, li = el('li', { className: you ? 'me' : '' }, you ? 'You: ' : 'They: ');
     if (you) li.append(text); else { const box = el('span'); li.append(box); say(box, text); }
     $.talk.append(li); if (low) $.talk.scrollTop = $.talk.scrollHeight;
+    if (!you && now === 1) $.told.textContent = 'They wrote to you, on channel 2.';
   },
   bye({ why, you }) { ended = bye[why][you ? 0 : 1] ?? ''; snow(400); },
   closing({ seconds, you }) {
@@ -133,8 +140,9 @@ function face() {
 // ---------- translation: Chrome's own, on this computer, for what the other person writes ----------
 function say(box, text) { const item = { box, text }; chat.foreign.push(item); draw(item); }
 async function draw({ box, text }) {
+  box.replaceChildren(text); // Chrome can take long, or never answer
   const { engine, on } = chat ?? {}, out = engine && on ? await engine.translate(text).catch(() => text) : null;
-  if (out === null) return box.replaceChildren(text);
+  if (out === null) return;
   const changed = out.trim().toLowerCase() !== text.trim().toLowerCase();
   if (changed) box.replaceChildren(out, el('small', { className: 'from', textContent: text }));
   else box.replaceChildren(text, ...(/\p{L}+\P{L}+\p{L}+/u.test(text) ? [el('small', { className: 'from', textContent: 'Chrome could not translate this.' })] : []));
@@ -149,7 +157,7 @@ async function translation(clicked) {
   if (c !== chat) return;
   if (can === 'unavailable') return told('', `They write ${label}. Chrome cannot translate ${label} to ${names.of(to)} on this computer.`);
   if (can !== 'available' && !clicked) return told(`Translate ${label} for me`, 'The first time, Chrome fetches this language. That can take half a minute.');
-  told('', `Getting ${label} ready...`);
+  told('', `Getting ${label} ready... Some days Chrome takes minutes or does not manage it. You can chat already.`);
   try {
     const engine = await Translator.create({ ...pair, monitor: m => m.addEventListener('downloadprogress', e => { if (c === chat) $.langsay.textContent = `Getting ${label} ready, ${Math.round(e.loaded * 100)}%`; }) });
     if (c !== chat) return;
@@ -160,10 +168,14 @@ $.lang.onclick = () => translation(true);
 
 // ---------- questions over the screen ----------
 let back = null;
-function ask(title, ...kids) { if ($.ask.hidden) back = $.tv.ownerDocument.activeElement; $.ask.replaceChildren(el('h2', { id: 'askt', textContent: title }), ...kids); $.ask.hidden = false; $.ask.querySelector('button')?.focus(); }
-function shut() { $.ask.hidden = true; back?.focus?.(); }
+function cover(on) { $.ask.hidden = !on; for (const e of [$.home, $.show, $.panel]) e.inert = on; } // Tab stays with the question
+function ask(title, ...kids) { if ($.ask.hidden) back = $.tv.ownerDocument.activeElement; $.ask.replaceChildren(el('h2', { id: 'askt', textContent: title }), ...kids); cover(true); $.ask.querySelector('button')?.focus(); }
+function shut() { cover(false); back?.focus?.(); }
 const pick = (...L) => el('div', { className: 'choice' }, ...L.map(([textContent, onclick]) => el('button', { type: 'button', textContent, onclick })));
-$.report.onclick = () => ask('Report this person? The chat ends and you two never meet again.', pick(['Report', () => { shut(); act('report'); }], ['Go back', shut]));
+$.report.onclick = $.report1.onclick = () => ask('Report this person? You two do not meet again while both TVs stay open.', pick(['Report', async () => {
+  shut(); const after = !chat;
+  if (await act('report') && after) { $.holdline.textContent = ended = bye.report[0]; $.report1.hidden = $.rate1.hidden = true; }
+}], ['Go back', shut]));
 // The stars stay in this browser and go nowhere. Only "meet again" leaves, and only counts when both say it.
 $.rate.onclick = $.rate1.onclick = () => {
   const stars = el('div', { id: 'stars' });
@@ -180,12 +192,14 @@ const toEnd = () => { for (const list of [$.steps, $.talk]) list.scrollTop = lis
 // ---------- the knob, the keys, the window on top ----------
 let now = 0;
 function channel(n) {
-  now = n; snow(420); $.ask.hidden = true; $.told.textContent = ''; $.home.hidden = n > 0; $.show.hidden = n === 0; $.show.classList.toggle('meet', n === 2);
+  const doc = $.tv.ownerDocument, lost = $.home.contains(doc.activeElement) || $.show.contains(doc.activeElement);
+  now = n; snow(420); cover(false); $.told.textContent = ''; $.home.hidden = n > 0; $.show.hidden = n === 0; $.show.classList.toggle('meet', n === 2);
   $.ch.textContent = n === 2 ? 'CH 02 MEET' : 'CH 01 WATCH'; $.chn.textContent = n; $.knob.firstElementChild.style.transform = `rotate(${n * 60 - 60}deg)`;
   $.steps.scrollTop = $.steps.scrollHeight;
+  if (lost) (n === 2 && !$.setup.hidden ? $.line : $.knob).focus(); // what had the focus is hidden now
 }
 $.knob.onclick = () => channel((now + 1) % 3); $.go1.onclick = () => channel(1); $.go2.onclick = () => channel(2);
-function keys(e) { if (e.key === 'Escape') $.ask.hidden ? channel(0) : shut(); else if (!e.ctrlKey && !e.altKey && !e.metaKey && !e.target.closest?.('input,select') && $.ask.hidden && '012'.includes(e.key)) channel(Number(e.key)); }
+function keys(e) { if (e.key === 'Escape') { if (!$.ask.hidden) shut(); else if (!chat) channel(0); } else if (!e.ctrlKey && !e.altKey && !e.metaKey && !e.target.closest?.('input,select') && $.ask.hidden && '012'.includes(e.key)) channel(Number(e.key)); }
 addEventListener('keydown', keys);
 $.second.href = `/#${KEY}`;
 

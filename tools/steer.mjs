@@ -10,14 +10,15 @@ import path from 'node:path';
 
 const root = fs.mkdtempSync(path.join(process.env.CODE_COMPANY_TMP ?? os.tmpdir(), 'code-company-steer-'));
 process.env.CODE_COMPANY_HOME = path.join(root, 'home');
-const { ensureState } = await import('../home.mjs'), { install } = await import('../install.mjs'), { startServer } = await import('../server.mjs');
+const { getKey, saveState } = await import('../home.mjs'), { startServer } = await import('../server.mjs');
+const PLUGIN = path.resolve(import.meta.dirname, '..');
 
 // Started from inside Claude Code, the test must not look like a part of that session.
 const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^CLAUDE/.test(k)));
 if (!/"loggedIn":\s*true/.test(execSync('claude auth status || exit 0', { env }).toString())) { console.error('Not logged in. Run: claude   then type: /login'); process.exit(1); }
 
-const { port, key } = ensureState(4779);
-await startServer({ port, key });
+const port = 4779, key = getKey();
+await startServer({ port, key }); saveState(port, key);
 const page = await fetch(`http://127.0.0.1:${port}/events?key=${key}`);
 let view = [], text = '';
 (async () => { for await (const part of page.body.pipeThrough(new TextDecoderStream())) { text += part; const all = text.split('\n\n'); text = all.pop(); for (const m of all) if (m.startsWith('event: feed')) view = JSON.parse(m.slice(m.indexOf('data: ') + 6)); } })();
@@ -29,8 +30,7 @@ for (let n = 1; n <= 3; n++) {
   const dir = path.join(root, `run${n}`), word = `falcon-${n}${n}`; fs.mkdirSync(dir);
   for (let k = 1; k <= 8; k++) fs.writeFileSync(path.join(dir, `part${k}.txt`), `Number: ${k * 7}\n`);
   fs.writeFileSync(path.join(dir, 'priority.md'), `The codeword is ${word}\n`);
-  install(dir);
-  const p = spawn('claude', '-p --input-format stream-json --output-format stream-json --verbose --model haiku --allowedTools Read,Write'.split(' '), { cwd: dir, env, shell: true });
+  const p = spawn('claude', '-p --input-format stream-json --output-format stream-json --verbose --model haiku --allowedTools Read,Write --plugin-dir'.split(' ').concat(`"${PLUGIN}"`), { cwd: dir, env, shell: true });
   const type = text => p.stdin.write(`${JSON.stringify({ type: 'user', message: { role: 'user', content: [{ type: 'text', text }] } })}\n`);
   let said = '', sent = 0, line = ''; p.stderr.on('data', d => { said += d; });
   p.stdout.setEncoding('utf8').on('data', d => { line += d; const all = line.split('\n'); line = all.pop(); for (const m of all.filter(Boolean).map(l => JSON.parse(l))) if (m.type === 'result') { said += m.result ?? m.subtype; p.stdin.end(); } });

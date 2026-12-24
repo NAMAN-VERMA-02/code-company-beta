@@ -1,9 +1,7 @@
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
 import test from 'node:test';
-import { fileURLToPath } from 'node:url';
 import { startServer } from '../server.mjs';
-import { homeFor, KEY, tv, until } from './help.mjs';
+import { KEY, tv, until } from './help.mjs';
 
 test('another website cannot reach the TV', async t => {
   const { call, own, port } = await tv(t);
@@ -26,7 +24,7 @@ test('events need the key, and the page itself does not contain it', async t => 
 
 test('broken and huge bodies are refused', async t => {
   const { call } = await tv(t), send = body => call('POST', '/hook', { headers: { 'x-key': KEY }, body }).then(r => r.code);
-  assert.equal(await send('{'), 400); assert.equal(await send('null'), 400); assert.equal(await send(`"${'x'.repeat(70e3)}"`), 413);
+  assert.equal(await send('{'), 400); assert.equal(await send('null'), 400); assert.equal(await send(`"${'x'.repeat(400e3)}"`), 413);
 });
 
 test('in the background it switches off when no TV window is open, and stays on while one is', async () => {
@@ -36,8 +34,17 @@ test('in the background it switches off when no TV window is open, and stays on 
   window.abort(); await until(() => off, 5e3);
 });
 
-test('starting it a second time says so and ends', async t => {
-  const { port } = await tv(t), p = spawn(process.execPath, [fileURLToPath(new URL('../tv.mjs', import.meta.url))], { env: { ...process.env, CODE_COMPANY_HOME: homeFor(port), CODE_COMPANY_PORT: port, CODE_COMPANY_NO_OPEN: '1' } });
-  let said = '', code = null; p.stdout.on('data', d => { said += d; }); p.on('close', c => { code = c; }); t.after(() => p.kill());
-  await until(() => code !== null); assert.equal(code, 0); assert.match(said, /already on/);
+test('no request can switch it off, with or without the key', async t => {
+  const { call, open, post } = await tv(t), key = { 'x-key': KEY };
+  assert.equal((await call('GET', '//', { headers: { host: 'evil.example' } })).code, 400);
+  assert.equal((await call('GET', `/events?key=${encodeURIComponent('é'.repeat(48))}`)).code, 403);
+  for (const body of [{ session: 's', cwd: 'D:/x', name: 'Edit', tool: { file_path: 5 } }, { session: 's2', cwd: {}, name: 'Read' }, { session: 's3', event: 'PostToolUse', name: 'Bash', tool: { command: [1] } }]) await post('/hook', { event: 'PostToolUse', ...body });
+  for (const what of ['__proto__', 'constructor', 'join']) await call('POST', `/lobby/${what}`, { headers: key, body: '{"who":"__proto__"}' });
+  assert.ok((await open()).who, 'still on');
+});
+
+test('only this computer can reach it, and the page may only load its own files', async t => {
+  const server = await startServer({ port: 0, key: KEY }); t.after(() => { server.closeAllConnections(); server.close(); });
+  assert.equal(server.address().address, '127.0.0.1');
+  const { headers } = await fetch(`http://127.0.0.1:${server.address().port}/`); assert.match(headers.get('content-security-policy'), /^default-src 'self'; frame-ancestors 'none'/);
 });

@@ -24,17 +24,13 @@ Whenever you want the TV:
 
 It opens in Chrome. The command stops on your computer, so Claude never gets it. Give Claude a job and turn the knob to channel 1. For channel 2, click "Open a second TV" and tick "I am free now" there. Ten minutes after you close the last TV it switches itself off. `/plugin uninstall code-company` takes everything out.
 
-<details>
-<summary>Without the plugin, for one project only</summary>
+The plugin shows every project you use Claude Code in, and nothing leaves your computer. Only want one project? Run this in its folder instead:
 
 ```
-git clone https://github.com/NAMAN-VERMA-02/code-company-beta
-node code-company-beta/tv.mjs path/to/your-project
+claude plugin install code-company --marketplace NAMAN-VERMA-02/code-company-beta --scope local
 ```
 
-This adds hooks to that project's `.claude/settings.local.json` and leaves the rest of the file alone. Take them out again with `node code-company-beta/tv.mjs off path/to/your-project`. Do this before you move or delete the `code-company-beta` folder, or Claude Code will look for a hook that is gone.
-
-</details>
+To work on the code: clone it, start Claude Code with `claude --plugin-dir path/to/code-company-beta`, and `node tv.mjs` switches the TV on in a terminal, where you can read its errors.
 
 ## What it does
 
@@ -50,14 +46,14 @@ This adds hooks to that project's `.claude/settings.local.json` and leaves the r
 
 ## Your Claude limit
 
-The TV never calls a model and its hooks print nothing, so it adds nothing to what Claude reads. Claude does not wait for it between steps, only at the start and the end of a job: about 0.2 seconds each time on an 8 GB laptop.
+The TV never calls a model and its hooks print nothing, so it adds nothing to what Claude reads. Opening it with `/code-company:tv` takes 0 tokens. Claude does not wait for it between steps, only at the start and the end of a job: about 0.2 seconds each time on an 8 GB laptop.
 
 ## Two walls
 
-- The other person sees the line you typed, your language and your messages. Never code, file names, folders or prompts.
+- The other person sees the line you typed, your language, your messages, and when your Claude is working. Never code, file names, folders or prompts.
 - What they write never reaches your Claude. Nothing on the TV does, unless you paste it yourself.
 
-`test/walls.test.mjs` checks both. The server listens on 127.0.0.1 only and refuses every call without its random key, or from another website.
+`test/walls.test.mjs` checks both. Both windows are yours for now, so each also shows your own channel 1. The server listens on 127.0.0.1 only and refuses every call without its random key, or from another website.
 
 ## Not ready for strangers
 
@@ -65,7 +61,7 @@ Before this may go online it needs: a login (GitHub), 18 and over, somebody who 
 
 ## Tests
 
-`npm test` runs everything that needs no account. `node tools/steer.mjs` is the test with real Claude: three short Haiku jobs, pass mark 3 of 3. **Result on 2026-12-25: 3 of 3.** A correction sent in Claude Code itself, in the middle of a job, was followed every time. Before that the TV handed the same words over through a hook: 0 of 3. Claude ignored them, because they did not look like they came from the user, and it is right to be careful. That is why the TV only copies. Only Haiku was tried, and the test sends the message through Claude Code's `-p` mode, not by pasting with a hand.
+`npm test` runs everything that needs no account, also the real page in a hidden Chrome. `node tools/steer.mjs` is the test with real Claude: three short Haiku jobs, pass mark 3 of 3. **Result on 2026-12-25: 3 of 3.** A correction sent in Claude Code itself, in the middle of a job, was followed every time. Before that the TV handed the same words over through a hook: 0 of 3. Claude ignored them, because they did not look like they came from the user, and it is right to be careful. That is why the TV only copies. Only Haiku was tried, and the test sends the message through Claude Code's `-p` mode, not by pasting with a hand.
 
 ## Thanks
 

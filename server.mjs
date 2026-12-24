@@ -21,9 +21,11 @@ export function startServer({ port, key, aloneMs = Infinity }) {
     for (const who of windows.keys()) push(who, 'feed', feed.view());
     for (const who of windows.keys()) lobby.setWorking(who, feed.working());
   } });
-  const sameKey = given => typeof given === 'string' && given.length === key.length && crypto.timingSafeEqual(Buffer.from(given), Buffer.from(key));
+  const right = Buffer.from(key), sameKey = given => { const g = Buffer.from(given ?? ''); return g.length === right.length && crypto.timingSafeEqual(g, right); };
 
-  const server = http.createServer(async (req, res) => {
+  // One odd request, also one without the key, must never switch the TV off.
+  const server = http.createServer((req, res) => handle(req, res).catch(() => { if (res.headersSent) res.destroy(); else res.writeHead(400, HEADERS).end(); }));
+  async function handle(req, res) {
     const own = `127.0.0.1:${server.address().port}`, url = new URL(req.url, `http://${own}`);
     const answer = (code, body = {}) => res.writeHead(code, { ...HEADERS, 'content-type': 'application/json' }).end(JSON.stringify(body));
     if (req.headers.host !== own) return answer(403);
@@ -48,12 +50,12 @@ export function startServer({ port, key, aloneMs = Infinity }) {
 
     let data, text = '';
     req.setEncoding('utf8');
-    try { for await (const part of req) if ((text += part).length > 64e3) return answer(413); data = JSON.parse(text); } catch { return answer(400); }
+    try { for await (const part of req) if ((text += part).length > 300e3) return answer(413); data = JSON.parse(text); } catch { return answer(400); }
     if (data === null || typeof data !== 'object') return answer(400);
     if (url.pathname === '/hook') { feed.event(data); return answer(200); }
     if (url.pathname.startsWith('/lobby/')) return answer(lobby.act(data.who, url.pathname.slice(7), data) ? 200 : 409);
     answer(404);
-  });
+  }
 
   const beat = setInterval(() => {
     feed.check(); lobby.tick();

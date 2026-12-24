@@ -1,6 +1,7 @@
 // The two promises: nothing of your work goes to the other person, and nothing they write goes to your Claude.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import http from 'node:http';
 import test from 'node:test';
 import { event, homeFor, runHook, tv } from './help.mjs';
 
@@ -15,7 +16,7 @@ test('the other person sees only the line you typed, your language and your mess
   await runHook(home, event('PostToolUse', { tool_name: 'Read', tool_use_id: 'u', tool_input: {} })); await runHook(home, event('Stop')); await b.saw('closing');
   const seen = JSON.stringify(b.lobby());
   assert.ok(!/SECRET/.test(seen), seen); assert.ok(!seen.includes(a.who), 'not even your lobby id');
-  const allowed = { state: 'others,state,type', met: 'again,lang,line,same,type,why', said: 'text,type,you', closing: 'seconds,type,you' };
+  const allowed = { state: 'others,state,type', met: 'again,lang,line,room,same,type,why', said: 'text,type,you', closing: 'seconds,type,you' };
   for (const m of b.lobby()) assert.ok(Object.keys(m).every(k => allowed[m.type].split(',').includes(k)), JSON.stringify(m));
 });
 
@@ -35,4 +36,11 @@ test('the lobby and the feed do not know each other', () => {
 
 test('nothing goes back to Claude: the hook has no way to print', () => {
   assert.ok(!/stdout|stderr|console\.|additionalContext/.test(fs.readFileSync(new URL('../hook.cjs', import.meta.url), 'utf8')));
+});
+
+test('the prompt, the answer and what a tool returned never leave the hook, not even to the TV', async t => {
+  let body = ''; const server = http.createServer((req, res) => { req.on('data', d => { body += d; }).on('end', () => res.end('{}')); }); await new Promise(r => server.listen(0, '127.0.0.1', r)); t.after(() => { server.closeAllConnections(); server.close(); });
+  const home = homeFor(server.address().port), more = { prompt: 'SECRET', tool_response: 'SECRET', last_assistant_message: 'SECRET', error: 'SECRET', tool_input: { file_path: 'a.py', other: 'SECRET' } };
+  for (const name of ['UserPromptSubmit', 'PostToolUse', 'PostToolUseFailure', 'Stop']) await runHook(home, event(name, more));
+  assert.match(body, /a\.py/); assert.ok(!/SECRET/.test(body), body);
 });

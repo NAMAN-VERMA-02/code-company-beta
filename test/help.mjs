@@ -25,7 +25,7 @@ export async function tv(t) {
       let text = ''; res.setEncoding('utf8').on('data', d => { text += d; const parts = text.split('\n\n'); text = parts.pop(); for (const p of parts) got.push({ name: /event: (.*)/.exec(p)[1], data: JSON.parse(/data: (.*)/.exec(p)[1]) }); });
     }).on('error', () => {});
     const who = (await until(() => got.find(m => m.name === 'you'))).data, lobby = () => got.filter(m => m.name === 'lobby').map(m => m.data);
-    return { who, got, lobby, do: (what, more = {}) => post(`/lobby/${what}`, { who, ...more }), saw: type => until(() => lobby().find(m => m.type === type)), close: () => req.destroy() };
+    return { who, got, lobby, do: (what, more = {}) => post(`/lobby/${what}`, { who, room: lobby().findLast(m => m.type === 'met')?.room, ...more }), saw: type => until(() => lobby().find(m => m.type === type)), close: () => req.destroy() };
   };
   return { port, own, call, post, open };
 }
@@ -36,5 +36,5 @@ export function runHook(home, input) {
   p.stdin.end(typeof input === 'string' ? input : JSON.stringify(input));
   return new Promise(done => p.on('close', code => done({ code, out, err, ms: Date.now() - started })));
 }
-export const homeFor = port => { const home = temp(); fs.writeFileSync(path.join(home, 'state.json'), JSON.stringify({ port, key: KEY })); return home; };
+export const homeFor = port => { const home = temp(); fs.writeFileSync(path.join(home, 'state.json'), JSON.stringify({ port, key: KEY, pid: process.pid })); return home; };
 export const event = (name, more = {}) => ({ session_id: 's1', transcript_path: 'D:/none.jsonl', cwd: 'D:/shop', hook_event_name: name, ...more });

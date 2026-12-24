@@ -9,14 +9,14 @@ export const inCommon = (a, b) => { const B = topics(b); return [...topics(a)].f
 
 // shortcut: a person is one open window and all of this is forgotten on restart; upgrade when there is a login.
 export function createLobby({ send, now = Date.now }) {
-  const people = new Map(), blocked = new Set(), friends = new Set();
+  const people = new Map(), blocked = new Set(), friends = new Set(); let rooms = 0;
   const pair = (a, b) => [a, b].sort().join(' ');
   const here = p => p.free || p.working;
   const open = () => [...people.values()].filter(p => p.looking && !p.room && here(p)).sort((a, b) => a.since - b.since);
 
   function tell(p) {
     if (p.room) return;
-    const state = !p.looking ? 'off' : here(p) ? 'looking' : 'resting', others = open().filter(o => o !== p).length;
+    const state = !p.looking ? 'off' : here(p) ? 'looking' : 'resting', others = open().filter(o => o !== p && !blocked.has(pair(o.id, p.id))).length;
     if (p.told !== `${state} ${others}`) { p.told = `${state} ${others}`; send(p.id, { type: 'state', state, others }); }
   }
   const tellAll = () => people.forEach(tell);
@@ -34,10 +34,10 @@ export function createLobby({ send, now = Date.now }) {
       const wait = open(), pairs = wait.flatMap((a, i) => wait.slice(i + 1).filter(b => may(a, b)).map(b => [a, b, score(a, b)]));
       if (!pairs.length) break;
       const [a, b] = pairs.sort((x, y) => y[2] - x[2])[0]; // sort is stable, and "wait" starts with the longest wait
-      const room = { a, b, closeAt: 0 };
+      const room = { id: ++rooms, a, b, closeAt: 0 };
       for (const [me, other] of [[a, b], [b, a]]) {
-        me.room = room; me.met = other.id;
-        send(me.id, { type: 'met', line: other.line, lang: other.lang, why: other.working ? 'claude' : 'free', same: inCommon(me.line, other.line), again: friends.has(pair(a.id, b.id)) });
+        me.room = room; me.met = other.id; me.metIn = room.id;
+        send(me.id, { type: 'met', room: room.id, line: other.line, lang: other.lang, why: other.working ? 'claude' : 'free', same: inCommon(me.line, other.line), again: friends.has(pair(a.id, b.id)) });
       }
     }
     tellAll();
@@ -49,6 +49,8 @@ export function createLobby({ send, now = Date.now }) {
     end(p.room, why, p);
   };
 
+  // These are about one person. A click or a message meant for the last one must not reach the next one.
+  const ABOUT = new Set(['next', 'say', 'report', 'again']);
   const does = {
     join(p, { line, lang, free }) {
       if (typeof line !== 'string' || !line.trim() || !/^[a-z]{2,3}$/.test(lang)) return false;
@@ -61,7 +63,8 @@ export function createLobby({ send, now = Date.now }) {
       const other = p.room.a === p ? p.room.b : p.room.a, clean = text.trim().slice(0, 500);
       send(other.id, { type: 'said', text: clean }); send(p.id, { type: 'said', text: clean, you: true });
     },
-    report(p) { if (!p.room) return false; blocked.add(pair(p.room.a.id, p.room.b.id)); friends.delete(pair(p.room.a.id, p.room.b.id)); part(p, 'report'); },
+    /** Also right after the chat: the other one may have left first. */
+    report(p) { if (!p.met) return false; blocked.add(pair(p.id, p.met)); friends.delete(pair(p.id, p.met)); part(p, 'report'); },
     again(p) {
       const key = p.met && pair(p.id, p.met), other = people.get(p.met);
       if (!key || blocked.has(key)) return false;
@@ -71,11 +74,11 @@ export function createLobby({ send, now = Date.now }) {
   };
 
   return {
-    enter(id, working) { people.set(id, { id, working, looking: false, free: false, line: '', lang: 'en', since: 0, room: null, met: null, skipped: new Map(), wants: new Set() }); tell(people.get(id)); },
+    enter(id, working) { people.set(id, { id, working, looking: false, free: false, line: '', lang: 'en', since: 0, room: null, met: null, metIn: 0, skipped: new Map(), wants: new Set() }); tell(people.get(id)); },
     leave(id) { const p = people.get(id); if (!p) return; people.delete(id); p.looking = false; part(p, 'stop'); match(); },
     act(id, what, data = {}) {
       const p = people.get(id);
-      if (!p || !Object.hasOwn(does, what) || does[what](p, data) === false) return false;
+      if (!p || !Object.hasOwn(does, what) || (ABOUT.has(what) && data.room !== p.metIn) || does[what](p, data) === false) return false;
       if (what !== 'say') match();
       return true;
     },
