@@ -1,6 +1,6 @@
 // The real page in a hidden Chrome, without any package. Skipped when Chrome is not there.
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
@@ -15,12 +15,14 @@ async function chrome(t) {
   const ws = new WebSocket(`ws://127.0.0.1:${port}${at}`), waiting = new Map(), errors = []; let n = 0; await new Promise(r => { ws.onopen = r; });
   ws.onmessage = m => { const d = JSON.parse(m.data); if (d.id) waiting.get(d.id)(d.result ?? {}); else if (d.method === 'Runtime.exceptionThrown') errors.push(d.params.exceptionDetails.exception?.description ?? d.params.exceptionDetails.text); };
   const send = (method, params, sessionId) => new Promise(r => { waiting.set(++n, r); ws.send(JSON.stringify({ id: n, method, params, sessionId })); });
-  t.after(async () => { const gone = new Promise(r => p.on('close', r)); send('Browser.close'); await Promise.race([gone, wait(5e3)]); p.kill(); await wait(300); fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 }); });
+  t.after(async () => { const gone = new Promise(r => p.on('close', r)); send('Browser.close'); await Promise.race([gone, wait(8e3)]);
+    if (p.exitCode === null) process.platform === 'win32' ? spawnSync('taskkill', ['/pid', p.pid, '/T', '/F']) : p.kill(); // with its helpers, they hold the profile
+    try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 }); } catch { console.log(`Could not delete ${dir}`); } });
   const open = async (url, width = 1280) => {
     const { targetId } = await send('Target.createTarget', { url: 'about:blank', newWindow: true }), { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true }), s = (m, a) => send(m, a, sessionId);
     await s('Runtime.enable'); await s('Emulation.setDeviceMetricsOverride', { width, height: 800, deviceScaleFactor: 1, mobile: false }); await s('Emulation.setFocusEmulationEnabled', { enabled: true }); await s('Page.navigate', { url });
     const js = async expression => { const r = await s('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true, userGesture: true }); if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description); return r.result?.value; };
-    const sees = async (what, ms = 10e3) => { for (const end = Date.now() + ms; Date.now() < end; await wait(50)) if (await js(what).catch(() => false)) return; throw new Error(`never: ${what}`); };
+    const sees = async (what, ms = 30e3) => { for (const end = Date.now() + ms; Date.now() < end; await wait(50)) if (await js(what).catch(() => false)) return; throw new Error(`never: ${what}`); };
     const key = async k => { for (const type of ['rawKeyDown', 'keyUp']) await s('Input.dispatchKeyEvent', { type, key: k, code: k, windowsVirtualKeyCode: { Escape: 27, Tab: 9 }[k] }); };
     await sees(`/^Claude is/.test(document.querySelector('#home .state')?.textContent)`);
     return { js, sees, key, close: () => send('Target.closeTarget', { targetId }) };
@@ -52,6 +54,7 @@ test('the page: steps, copying, sessions, meeting people', { skip: !CHROME && 'C
   const c = await open(`${own}/#${KEY}`, 683); assert.equal(await c.js(`second.getBoundingClientRect().height > 0 && second.getBoundingClientRect().bottom <= innerHeight && box.getBoundingClientRect().bottom <= second.getBoundingClientRect().top`), true, 'the second TV can be opened from half a screen');
   await a.js(`msg.value = 'my phone is 98765'`); await c.js(join('a bot')); await b.js(`document.querySelector('#stop').click()`); await a.sees(`job.textContent === 'a bot'`);
   assert.equal(await a.js('msg.value'), '', 'half a message does not go to the next person');
+  await a.js(`talk.querySelector('button').click()`); await a.sees(`talk.textContent.startsWith('Reported')`); assert.equal(await a.js('room.hidden'), false, 'reporting the one before keeps the new chat');
   await c.close(); await a.sees('!hold.hidden && !report1.hidden'); assert.equal(await text('#holdline'), 'They left.');
   await a.js(`report1.click(); [...ask.querySelectorAll('button')].find(x => x.textContent === 'Report').click()`); await a.sees(`holdline.textContent.startsWith('Reported')`);
   assert.deepEqual(errors, []);

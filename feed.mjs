@@ -32,7 +32,7 @@ export function createFeed({ now = Date.now, changed = () => {} } = {}) {
   const push = (s, step) => { s.steps.push({ at: now(), ...step }); if (s.steps.length > KEEP) s.steps.shift(); };
   function finish(s, text) {
     s.working = false; s.ended = now();
-    for (const x of s.steps) if (x.state === 'now') { x.state = 'cut'; x.why ||= 'Did not finish.'; }
+    for (const x of s.steps) if (x.state === 'now') { x.state = 'cut'; x.why = `${x.why} Did not finish.`.trim(); }
     push(s, { id: `end${now()}`, kind: 'done', target: text, level: '', why: '' });
   }
 

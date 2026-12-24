@@ -63,8 +63,10 @@ test('odd calls are refused', () => {
 test('what was meant for the last person does not reach the next one', () => {
   const r = room('a', 'b', 'c'); r.join('a', 'x1'); r.join('b', 'y1'); const old = r.last('a', 'met').room; r.join('c', 'z1'); r.lobby.act('b', 'stop');
   assert.equal(r.last('a', 'met').line, 'z1');
-  for (const what of ['say', 'next', 'report', 'again']) assert.equal(r.lobby.act('a', what, { text: 'my phone is 98765', room: old }), false, what);
+  for (const what of ['say', 'next', 'again']) assert.equal(r.lobby.act('a', what, { text: 'my phone is 98765', room: old }), false, what);
+  assert.equal(r.lobby.act('a', 'report', { room: old }), true); assert.equal(r.lobby.act('a', 'report', { room: 99 }), false);
   assert.equal(r.count('c', 'said') + r.count('c', 'bye'), 0); assert.equal(r.lobby.act('a', 'say', { text: 'hi' }), true); assert.equal(r.last('c', 'said').text, 'hi');
+  r.join('b', 'y1'); r.lobby.act('c', 'stop'); r.pass(1e9); assert.equal(r.count('b', 'met'), 1, 'a and b do not meet again, although a reported b during the next chat');
 });
 test('Report also works after the other one left, and a reported person is not counted as "others are here"', () => {
   const r = room('a', 'b'); r.join('a', 'x1'); r.join('b', 'y1'); r.lobby.act('b', 'next'); assert.equal(r.lobby.act('a', 'report'), true);

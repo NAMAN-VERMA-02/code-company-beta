@@ -39,3 +39,10 @@ test('another program on the port gets no code and no key, also when the TV was 
   fs.writeFileSync(path.join(home, 'state.json'), JSON.stringify({ port, key: 'k'.repeat(48), pid: gone.pid })); got.length = 0;
   await runHook(home, event('PostToolUse', { tool_name: 'Edit', tool_use_id: 't', tool_input: { new_string: 'MY CODE' } })); assert.deepEqual(got, []);
 });
+
+test('without its key file it does not hold the port, and a lost key file is said plainly', async t => {
+  const file = path.join(temp(), 'a-file'), port = await freePort(); fs.writeFileSync(file, '');
+  const blocked = start(t, path.join(file, 'home'), port); await until(() => blocked.code !== null); assert.equal(blocked.code, 1);
+  const home = temp(), one = start(t, home, port); await until(() => one.said.includes('The TV is on')); fs.rmSync(path.join(home, 'state.json'));
+  const two = start(t, home, port); await until(() => two.code !== null); assert.equal(two.code, 1); assert.match(two.said, /key file is gone/);
+});

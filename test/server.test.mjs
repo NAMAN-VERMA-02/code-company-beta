@@ -27,11 +27,13 @@ test('broken and huge bodies are refused', async t => {
   assert.equal(await send('{'), 400); assert.equal(await send('null'), 400); assert.equal(await send(`"${'x'.repeat(400e3)}"`), 413);
 });
 
-test('in the background it switches off when no TV window is open, and stays on while one is', async () => {
+test('in the background it switches off when no TV window is open, and stays on while one is or while the laptop sleeps', async t => {
   const server = await startServer({ port: 0, key: KEY, aloneMs: 500 }); let off = false; server.on('close', () => { off = true; });
   const window = new AbortController(); await fetch(`http://127.0.0.1:${server.address().port}/events?key=${KEY}`, { signal: window.signal });
   await new Promise(r => setTimeout(r, 2200)); assert.equal(off, false);
   window.abort(); await until(() => off, 5e3);
+  const second = await startServer({ port: 0, key: KEY, aloneMs: 5000 }), real = Date.now; t.after(() => second.close()); let gone = false; second.on('close', () => { gone = true; });
+  t.mock.method(Date, 'now', () => real() + 3600e3); await new Promise(r => setTimeout(r, 1500)); assert.equal(gone, false, 'an hour of sleep is not an hour alone');
 });
 
 test('no request can switch it off, with or without the key', async t => {

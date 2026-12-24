@@ -13,7 +13,7 @@ const HEADERS = {
 
 /** aloneMs: switch off after this long without an open TV window. */
 export function startServer({ port, key, aloneMs = Infinity }) {
-  let seen = Date.now();
+  let alone = 0; // counted in ticks, not by the clock: a sleeping laptop does not count
   const windows = new Map(); // who -> open event stream
   const push = (who, name, data) => windows.get(who)?.write(`event: ${name}\ndata: ${JSON.stringify(data)}\n\n`);
   const lobby = createLobby({ send: (who, message) => push(who, 'lobby', message) });
@@ -59,7 +59,8 @@ export function startServer({ port, key, aloneMs = Infinity }) {
 
   const beat = setInterval(() => {
     feed.check(); lobby.tick();
-    if (windows.size) seen = Date.now(); else if (Date.now() - seen > aloneMs) server.close();
+    alone = windows.size ? 0 : alone + 1000;
+    if (alone > aloneMs) server.close();
   }, 1000);
   const off = () => clearInterval(beat); // or a second start, that finds the port taken, never ends
   server.on('close', off).on('error', off);

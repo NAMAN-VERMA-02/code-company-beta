@@ -35,7 +35,7 @@ let shown = '';
 const session = () => { const s = sessions.find(x => x.id === picked) ?? sessions.find(x => x.id === shown && x.working) ?? sessions[0]; shown = s?.id; return s; };
 const clock = ms => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}`;
 function drawState() {
-  const s = session(), text = !online ? ['The TV is off. Start it again with node tv.mjs'] : s?.working ? ['Claude is working, ', el('b', { textContent: clock(Date.now() - s.since) })] : ['Claude is not working'];
+  const s = session(), text = !online ? ['The TV is off. Type /code-company:tv in Claude Code'] : s?.working ? ['Claude is working, ', el('b', { textContent: clock(Date.now() - s.since) })] : ['Claude is not working'];
   for (const box of $.tv.querySelectorAll('.state')) box.replaceChildren(...text.map(t => t.cloneNode?.(true) ?? t));
 }
 setInterval(drawState, 1000);
@@ -59,7 +59,7 @@ function drawFeed() {
   const list = [...sessions].sort((a, b) => a.id < b.id ? -1 : 1).map(x => [x.id, `${x.name}${x.working ? ', working' : ''}`]);
   if ($.which.dataset.list !== `${list}`) { $.which.dataset.list = `${list}`; $.which.replaceChildren(...list.map(([value, textContent]) => el('option', { value, textContent }))); }
   $.which.value = s?.id ?? '';
-  $.nothing.textContent = s ? '' : 'No Claude seen yet. Start a job with Claude Code in the project you hooked up.';
+  $.nothing.textContent = s ? '' : 'No Claude seen yet. Start a job in Claude Code.';
   const items = s ? s.steps.sort((a, b) => a.at - b.at) : [], low = $.steps.scrollHeight - $.steps.scrollTop - $.steps.clientHeight < 40;
   for (const id of drawn.keys()) if (!items.some(i => i.id === id)) { drawn.get(id)[1].remove(); drawn.delete(id); }
   items.forEach((item, at) => {
@@ -108,10 +108,12 @@ const lobby = {
   state: lobbyState,
   met({ room: id, line, lang, why, same, again }) {
     snow(600); cover(false); $.hold.hidden = $.setup.hidden = true; $.room.hidden = $.rate1.hidden = $.report1.hidden = false;
-    room = id; was = ''; $.msg.value = ''; // half a message was for the last person
+    const before = room; room = id; was = ''; $.msg.value = ''; // half a message was for the last person
     chat = { lang, foreign: [], engine: null, on: false, since: performance.now() }; $.job.replaceChildren();
     // Somebody new can be here before the goodbye was read.
-    $.talk.replaceChildren(...(ended ? [el('li', { className: 'soft', textContent: `${ended} This is someone else.` })] : [])); ended = '';
+    const last = ended && el('li', { className: 'soft', textContent: `${ended} This is someone else. ` }); ended = '';
+    if (last && !last.textContent.startsWith('Reported')) last.append(el('button', { type: 'button', className: 'link', textContent: 'Report the one before', onclick: async () => { if (await act('report', { room: before })) last.textContent = 'Reported. You two do not meet again while both TVs stay open.'; } }));
+    $.talk.replaceChildren(...(last ? [last] : []));
     $.name.textContent = `Someone who writes ${names.of(lang)}`;
     $.same.textContent = again ? 'You both wanted to meet again.' : same.length ? `You both wrote: ${same.join(', ')}` : why === 'claude' ? 'Their Claude is working too.' : 'They are free right now.';
     face(); say($.job, line); translation(false);
@@ -178,11 +180,11 @@ $.report.onclick = $.report1.onclick = () => ask('Report this person? You two do
 }], ['Go back', shut]));
 // The stars stay in this browser and go nowhere. Only "meet again" leaves, and only counts when both say it.
 $.rate.onclick = $.rate1.onclick = () => {
-  const stars = el('div', { id: 'stars' });
+  const stars = el('div', { id: 'stars' }), about = room; // somebody new can come between two clicks
   for (let i = 1; i <= 5; i++) stars.append(el('button', { type: 'button', ariaLabel: `${i} of 5`, innerHTML: '<svg viewBox="0 0 24 24"><path d="m12 2.6 2.9 6 6.5.9-4.7 4.6 1.1 6.5-5.8-3.1-5.8 3.1 1.1-6.5L2.6 9.5l6.5-.9z"/></svg>', onclick() {
     [...stars.children].forEach((b, k) => { b.className = k < i ? 'full' : ''; });
     localStorage.ratings = JSON.stringify([...JSON.parse(localStorage.ratings ?? '[]'), { at: Date.now(), stars: i }].slice(-200));
-    setTimeout(() => ask(i > 3 ? 'Want to meet them again?' : 'Saved. Only you can see this.', pick(...(i > 3 ? [['Yes, if they say yes too', () => { shut(); act('again'); }], ['No', shut]] : [['Back', shut]]))), 350);
+    setTimeout(() => about === room && ask(i > 3 ? 'Want to meet them again?' : 'Saved. Only you can see this.', pick(...(i > 3 ? [['Yes, if they say yes too', () => { shut(); act('again'); }], ['No', shut]] : [['Back', shut]]))), 350);
   } }));
   ask('How was this chat? Only you see this.', stars, pick(['Skip', shut]));
 };

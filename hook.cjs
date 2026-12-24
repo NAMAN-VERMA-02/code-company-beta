@@ -12,8 +12,8 @@ setTimeout(() => process.exit(0), LIMIT_MS + 200).unref();
 
 try {
   const input = JSON.parse(fs.readFileSync(0, 'utf8'));
-  // Our own command stops before Claude sees it, so no job starts.
-  if (/^\/code-company:/.test(input.prompt)) process.exit(0);
+  // Our own command stops before Claude sees it, so no job starts. An editor can put the open file on a line before it.
+  if (/^\/code-company:/m.test(input.prompt)) process.exit(0);
   // The same file home.mjs writes.
   const { port, key, pid } = JSON.parse(fs.readFileSync(path.join(process.env.CODE_COMPANY_HOME ?? path.join(os.homedir(), '.code-company'), 'state.json'), 'utf8'));
   process.kill(pid, 0); // sends nothing, but throws when the TV is off: another program may have its port by now

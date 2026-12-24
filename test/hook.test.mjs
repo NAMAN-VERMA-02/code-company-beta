@@ -25,6 +25,6 @@ test('uses no Claude limit: it prints nothing, whatever the server answers', asy
 
 test('our own command starts no job on the TV, another one does', async t => {
   const { port, open } = await tv(t), home = homeFor(port), window = await open(), last = () => window.got.findLast(m => m.name === 'feed').data;
-  await runHook(home, event('UserPromptSubmit', { prompt: '/code-company:tv' })); await runHook(home, event('UserPromptSubmit', { session_id: 's2', prompt: '/other' }));
+  for (const prompt of ['/code-company:tv', '<ide_opened_file>a.py</ide_opened_file>\n/code-company:tv']) await runHook(home, event('UserPromptSubmit', { prompt })); await runHook(home, event('UserPromptSubmit', { session_id: 's2', prompt: '/other' }));
   await until(() => last().length); assert.deepEqual(last().map(s => [s.id, s.working]), [['s2', true]]);
 });

@@ -22,9 +22,9 @@ Whenever you want the TV:
 /code-company:tv
 ```
 
-It opens in Chrome. The command stops on your computer, so Claude never gets it. Give Claude a job and turn the knob to channel 1. For channel 2, click "Open a second TV" and tick "I am free now" there. Ten minutes after you close the last TV it switches itself off. `/plugin uninstall code-company` takes everything out.
+It opens in Chrome. The command stops on your computer, so Claude never gets it. Give Claude a job and turn the knob to channel 1. For channel 2, click "Open a second TV" and tick "I am free now" there. Ten minutes after you close the last TV it switches itself off. `/plugin uninstall code-company` takes the hooks out. Only a small key file in `~/.code-company` stays, you can delete it.
 
-The plugin shows every project you use Claude Code in, and nothing leaves your computer. Only want one project? Run this in its folder instead:
+The plugin shows every project you use Claude Code in, and nothing leaves your computer. Only want one project? Run this in its folder instead (Claude Code 2.1.292 or newer):
 
 ```
 claude plugin install code-company --marketplace NAMAN-VERMA-02/code-company-beta --scope local

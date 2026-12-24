@@ -36,7 +36,7 @@ export function createLobby({ send, now = Date.now }) {
       const [a, b] = pairs.sort((x, y) => y[2] - x[2])[0]; // sort is stable, and "wait" starts with the longest wait
       const room = { id: ++rooms, a, b, closeAt: 0 };
       for (const [me, other] of [[a, b], [b, a]]) {
-        me.room = room; me.met = other.id; me.metIn = room.id;
+        me.room = room; me.met = other.id; me.metIn = room.id; me.past.set(room.id, other.id);
         send(me.id, { type: 'met', room: room.id, line: other.line, lang: other.lang, why: other.working ? 'claude' : 'free', same: inCommon(me.line, other.line), again: friends.has(pair(a.id, b.id)) });
       }
     }
@@ -50,7 +50,7 @@ export function createLobby({ send, now = Date.now }) {
   };
 
   // These are about one person. A click or a message meant for the last one must not reach the next one.
-  const ABOUT = new Set(['next', 'say', 'report', 'again']);
+  const ABOUT = new Set(['next', 'say', 'again']);
   const does = {
     join(p, { line, lang, free }) {
       if (typeof line !== 'string' || !line.trim() || !/^[a-z]{2,3}$/.test(lang)) return false;
@@ -63,8 +63,11 @@ export function createLobby({ send, now = Date.now }) {
       const other = p.room.a === p ? p.room.b : p.room.a, clean = text.trim().slice(0, 500);
       send(other.id, { type: 'said', text: clean }); send(p.id, { type: 'said', text: clean, you: true });
     },
-    /** Also right after the chat: the other one may have left first. */
-    report(p) { if (!p.met) return false; blocked.add(pair(p.id, p.met)); friends.delete(pair(p.id, p.met)); part(p, 'report'); },
+    /** About any chat of this window: the other one may have left first, and the next person may already be here. */
+    report(p, { room }) {
+      const other = p.past.get(room); if (!other) return false;
+      blocked.add(pair(p.id, other)); friends.delete(pair(p.id, other)); if (p.room?.id === room) part(p, 'report');
+    },
     again(p) {
       const key = p.met && pair(p.id, p.met), other = people.get(p.met);
       if (!key || blocked.has(key)) return false;
@@ -74,7 +77,7 @@ export function createLobby({ send, now = Date.now }) {
   };
 
   return {
-    enter(id, working) { people.set(id, { id, working, looking: false, free: false, line: '', lang: 'en', since: 0, room: null, met: null, metIn: 0, skipped: new Map(), wants: new Set() }); tell(people.get(id)); },
+    enter(id, working) { people.set(id, { id, working, looking: false, free: false, line: '', lang: 'en', since: 0, room: null, met: null, metIn: 0, past: new Map(), skipped: new Map(), wants: new Set() }); tell(people.get(id)); },
     leave(id) { const p = people.get(id); if (!p) return; people.delete(id); p.looking = false; part(p, 'stop'); match(); },
     act(id, what, data = {}) {
       const p = people.get(id);

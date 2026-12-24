@@ -51,6 +51,7 @@ test('closing Claude Code or half an hour of silence ends the job, and a refused
   let time = 1e6; const f = createFeed({ now: () => time });
   f.event(e('UserPromptSubmit')); f.event(step('PreToolUse', 1, 'a.py')); f.event(e('SessionEnd')); assert.equal(f.working(), false);
   assert.deepEqual([f.view()[0].steps[0].state, f.view()[0].steps[0].why], ['cut', 'Did not finish.']);
+  f.event(e('UserPromptSubmit')); f.event(e('PreToolUse', { id: 9, name: 'Bash', tool: { command: 'rm -rf data' } })); f.event(e('Stop')); assert.equal(f.view()[0].steps.find(s => s.id === 9).why, 'This can delete or publish something. Did not finish.');
   f.event(e('UserPromptSubmit')); time += 29 * 60e3; f.check(); assert.equal(f.working(), true); time += 2 * 60e3; f.check(); assert.equal(f.working(), false);
 });
 
