@@ -24,7 +24,7 @@ Take the hooks out again: `node code-company-beta/tv.mjs off path/to/your-projec
 | | |
 |---|---|
 | **1. Watch** | Every read, edit and command as it happens. Money, login, deletes, failed commands and a test changed without its code are marked, with the reason. These are word lists, not AI, and they can be wrong. |
-| **Correct** | Type a note, or press "Not this". Claude gets it after the step it is on, or just before it would finish. |
+| **Correct** | **Does not work yet.** You can type a note or press "Not this", and it reaches Claude after the step it is on, but Claude does not follow it (see Tests). For now, type corrections in Claude Code itself. |
 | **2. Meet** | One line about what you build, then Next, Stop, Rate, Report. People whose lines share words meet first. When a Claude is done, the room closes in ten seconds. |
 | **Languages** | Chrome translates what the other person writes, on your computer. The first time per language it needs a click. Hindi in English letters is not translated. |
 | **Keep on top** | The TV moves into a small window above your other windows. |
@@ -48,7 +48,7 @@ Before this may go online it needs: a login (GitHub), 18 and over, somebody who 
 
 ## Tests
 
-`npm test` runs everything that needs no account. `node tools/steer.mjs` is the test with real Claude: three short Haiku jobs, pass mark 3 of 3. **It has not been run yet**, so whether a note arrives in time in a real job is still open.
+`npm test` runs everything that needs no account. `node tools/steer.mjs` is the test with real Claude: three short Haiku jobs, pass mark 3 of 3. **Result on 2026-12-25: 0 of 3, not passed.** Every note arrived within two seconds, while Claude was still working. Claude then ignored it, because a note that comes through a hook does not look like it comes from you, and Claude is right to be careful with such text. Only Haiku was tried.
 
 ## Thanks
 
