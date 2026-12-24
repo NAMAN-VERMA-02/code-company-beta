@@ -1,0 +1,9 @@
+{
+  "name": "agent-tv",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Your Claude is working. Watch what matters, and meet someone whose Claude is working too.",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": { "start": "node tv.mjs", "test": "node --test \"test/*.test.mjs\"" }
+}
