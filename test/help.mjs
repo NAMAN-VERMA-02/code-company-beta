@@ -9,7 +9,7 @@ import { startServer } from '../server.mjs';
 export const KEY = 'k'.repeat(48);
 export const temp = () => fs.mkdtempSync(path.join(process.env.AGENT_TV_TMP ?? os.tmpdir(), 'agent-tv-'));
 export const wait = ms => new Promise(r => setTimeout(r, ms));
-export async function until(check, ms = 3000) { for (const end = Date.now() + ms; Date.now() < end; await wait(15)) { const v = check(); if (v) return v; } throw new Error('waited too long'); }
+export async function until(check, ms = 12e3) { for (const end = Date.now() + ms; Date.now() < end; await wait(15)) { const v = check(); if (v) return v; } throw new Error('waited too long'); }
 
 export async function tv(t) {
   const server = await startServer({ port: 0, key: KEY }), { port } = server.address(), own = `http://127.0.0.1:${port}`;

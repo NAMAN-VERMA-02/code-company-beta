@@ -19,7 +19,8 @@ function change(project, add) {
     if (!hooks[event].length) delete hooks[event];
   }
   if (add) for (const event of EVENTS) {
-    const hook = { type: 'command', command: 'node', args: [HOOK], timeout: 5 };
+    // The hook stops itself after a second. The rest is for Node to start: 5 s was seen on a laptop with no free memory.
+    const hook = { type: 'command', command: 'node', args: [HOOK], timeout: 15 };
     // "Starting a tool" is only for the screen, so Claude does not wait for it.
     if (event === 'PreToolUse') hook.async = true;
     (hooks[event] ??= []).push({ hooks: [hook] });
