@@ -6,8 +6,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-const root = fs.mkdtempSync(path.join(process.env.AGENT_TV_TMP ?? os.tmpdir(), 'agent-tv-steer-'));
-process.env.AGENT_TV_HOME = path.join(root, 'home');
+const root = fs.mkdtempSync(path.join(process.env.CODE_COMPANY_TMP ?? os.tmpdir(), 'code-company-steer-'));
+process.env.CODE_COMPANY_HOME = path.join(root, 'home');
 const { ensureState } = await import('../home.mjs'), { install } = await import('../install.mjs'), { startServer } = await import('../server.mjs');
 
 // Started from inside Claude Code, the test must not look like a part of that session.

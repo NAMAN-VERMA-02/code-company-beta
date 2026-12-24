@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { startServer } from '../server.mjs';
 
 export const KEY = 'k'.repeat(48);
-export const temp = () => fs.mkdtempSync(path.join(process.env.AGENT_TV_TMP ?? os.tmpdir(), 'agent-tv-'));
+export const temp = () => fs.mkdtempSync(path.join(process.env.CODE_COMPANY_TMP ?? os.tmpdir(), 'code-company-'));
 export const wait = ms => new Promise(r => setTimeout(r, ms));
 export async function until(check, ms = 12e3) { for (const end = Date.now() + ms; Date.now() < end; await wait(15)) { const v = check(); if (v) return v; } throw new Error('waited too long'); }
 
@@ -31,7 +31,7 @@ export async function tv(t) {
 }
 
 export function runHook(home, input) {
-  const started = Date.now(), p = spawn(process.execPath, [fileURLToPath(new URL('../hook.cjs', import.meta.url))], { env: { ...process.env, AGENT_TV_HOME: home } });
+  const started = Date.now(), p = spawn(process.execPath, [fileURLToPath(new URL('../hook.cjs', import.meta.url))], { env: { ...process.env, CODE_COMPANY_HOME: home } });
   let out = '', err = ''; p.stdout.on('data', d => { out += d; }); p.stderr.on('data', d => { err += d; });
   p.stdin.end(typeof input === 'string' ? input : JSON.stringify(input));
   return new Promise(done => p.on('close', code => done({ code, out, err, ms: Date.now() - started })));

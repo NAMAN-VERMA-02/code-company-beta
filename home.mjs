@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-const dir = process.env.AGENT_TV_HOME ?? path.join(os.homedir(), '.agent-tv');
+const dir = process.env.CODE_COMPANY_HOME ?? path.join(os.homedir(), '.code-company');
 const file = path.join(dir, 'state.json');
 
 export const readState = () => JSON.parse(fs.readFileSync(file, 'utf8'));

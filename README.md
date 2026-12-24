@@ -1,6 +1,6 @@
-# Agent TV (beta)
+# Code Company (beta)
 
-Your Claude is working. Watch what is worth a look, and meet someone who is building something too.
+A small TV beside Claude Code. While your Claude works, watch what is worth a look, and meet someone who is building something too.
 
 ![Channel 2: Claude's steps on the left, a chat with somebody who writes Portuguese on the right](docs/meet.png)
 
@@ -11,13 +11,13 @@ Your Claude is working. Watch what is worth a look, and meet someone who is buil
 Needs Node 22 or newer, Chrome and Claude Code. Made and tried on Windows 11 only.
 
 ```
-git clone https://github.com/NAMAN-VERMA-02/agent-tv-beta
-node agent-tv-beta/tv.mjs path/to/your-project
+git clone https://github.com/NAMAN-VERMA-02/code-company-beta
+node code-company-beta/tv.mjs path/to/your-project
 ```
 
 This adds hooks to that one project (`.claude/settings.local.json`), switches the TV on and opens it. Start a Claude Code job in the project and turn the knob to channel 1. For channel 2, click "Open a second TV" and tick "I am free now" there.
 
-Take the hooks out again: `node agent-tv-beta/tv.mjs off path/to/your-project`. Do this before you move or delete the `agent-tv-beta` folder, or Claude Code will look for a hook that is gone.
+Take the hooks out again: `node code-company-beta/tv.mjs off path/to/your-project`. Do this before you move or delete the `code-company-beta` folder, or Claude Code will look for a hook that is gone.
 
 ## What it does
 

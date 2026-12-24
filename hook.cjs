@@ -13,7 +13,7 @@ setTimeout(() => process.exit(0), LIMIT_MS + 200).unref();
 try {
   const input = JSON.parse(fs.readFileSync(0, 'utf8'));
   // The same file home.mjs writes.
-  const { port, key } = JSON.parse(fs.readFileSync(path.join(process.env.AGENT_TV_HOME ?? path.join(os.homedir(), '.agent-tv'), 'state.json'), 'utf8'));
+  const { port, key } = JSON.parse(fs.readFileSync(path.join(process.env.CODE_COMPANY_HOME ?? path.join(os.homedir(), '.code-company'), 'state.json'), 'utf8'));
   // Only short pieces travel, and only to this computer. Never the prompt, never what a file or a command returned.
   const tool = {};
   for (const f of FIELDS) if (typeof input.tool_input?.[f] === 'string') tool[f] = input.tool_input[f].slice(0, 2000);
@@ -28,7 +28,7 @@ try {
         const { note } = JSON.parse(text);
         if (note) process.stdout.write(JSON.stringify({ hookSpecificOutput: {
           hookEventName: input.hook_event_name,
-          additionalContext: `The user typed this to you in their Agent TV window while you are working. Follow it now, it comes before what you were about to do: ${note}`,
+          additionalContext: `The user typed this to you in their Code Company window while you are working. Follow it now, it comes before what you were about to do: ${note}`,
         } }));
       } catch { /* not our server */ }
     });

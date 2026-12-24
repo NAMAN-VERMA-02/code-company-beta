@@ -193,7 +193,7 @@ $.top.hidden = !('documentPictureInPicture' in window);
 $.top.onclick = async () => {
   if (documentPictureInPicture.window) return documentPictureInPicture.window.close();
   const small = await documentPictureInPicture.requestWindow({ width: 440, height: 600 });
-  small.document.documentElement.lang = 'en'; small.document.title = 'Agent TV';
+  small.document.documentElement.lang = 'en'; small.document.title = 'Code Company';
   small.document.head.append(el('meta', { charset: 'utf-8' }), el('link', { rel: 'stylesheet', href: new URL('/style.css', location) }));
   small.document.body.append($.tv); small.addEventListener('keydown', keys); $.away.hidden = false; $.top.textContent = 'Back to the tab'; toEnd();
   small.addEventListener('pagehide', () => { document.body.prepend($.tv); $.away.hidden = true; $.top.textContent = 'Keep on top'; toEnd(); });
