@@ -22,7 +22,7 @@ try {
     let already = false;
     try { await startServer({ port: PORT, key }); } catch (e) { if (e.code !== 'EADDRINUSE') throw e; already = true; }
     if (already && !(await fetch(address).then(r => r.text())).includes('<title>Agent TV')) throw new Error(`Another program uses port ${PORT}. Set AGENT_TV_PORT to a free one.`);
-    console.log(already ? `The TV is already on at ${address}` : `The TV is on at ${address}  (Ctrl+C switches it off)`);
+    console.log(`${already ? 'The TV is already on' : 'The TV is on (Ctrl+C switches it off)'}. If Chrome does not open by itself, open this there:\n${address}#${key}`);
     if (!process.env.AGENT_TV_NO_OPEN) spawn('cmd', ['/c', 'start', '', 'chrome', `${address}#${key}`], { stdio: 'ignore', detached: true }).on('error', () => {}).unref();
   }
 } catch (e) { console.error(e.message); process.exitCode = 1; }

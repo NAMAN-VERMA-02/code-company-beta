@@ -1,7 +1,8 @@
 {
   "name": "agent-tv",
-  "version": "0.0.1",
+  "version": "0.1.0-beta",
   "private": true,
+  "license": "MIT",
   "description": "Your Claude is working. Watch what matters, and meet someone whose Claude is working too.",
   "type": "module",
   "engines": { "node": ">=22" },

@@ -1,22 +1,23 @@
-# Agent TV
+# Agent TV (beta)
 
 Your Claude is working. Watch what is worth a look, and meet someone who is building something too.
 
 ![Channel 2: Claude's steps on the left, a chat with somebody who writes Portuguese on the right](docs/meet.png)
 
-*Early version. It runs on one computer only: the second person is you, in a second window. The people and files in the pictures are made up.*
+**Beta.** It runs on one computer only: the second person is you, in a second window. There is no online lobby yet. The people and files in the pictures are made up.
 
 ## Try it
 
-Needs Node 22 or newer, Chrome and Claude Code, on Windows.
+Needs Node 22 or newer, Chrome and Claude Code. Made and tried on Windows 11 only.
 
 ```
-node D:/agent-tv/tv.mjs D:/your-project
+git clone https://github.com/NAMAN-VERMA-02/agent-tv-beta
+node agent-tv-beta/tv.mjs path/to/your-project
 ```
 
 This adds hooks to that one project (`.claude/settings.local.json`), switches the TV on and opens it. Start a Claude Code job in the project and turn the knob to channel 1. For channel 2, click "Open a second TV" and tick "I am free now" there.
 
-Take the hooks out again: `node D:/agent-tv/tv.mjs off D:/your-project`
+Take the hooks out again: `node agent-tv-beta/tv.mjs off path/to/your-project`. Do this before you move or delete the `agent-tv-beta` folder, or Claude Code will look for a hook that is gone.
 
 ## What it does
 
@@ -47,8 +48,12 @@ Before this may go online it needs: a login (GitHub), 18 and over, somebody who 
 
 ## Tests
 
-`npm test` runs everything that needs no account. `node tools/steer.mjs` is the test with real Claude: three short Haiku jobs, pass mark 3 of 3. **It has not been run yet.**
+`npm test` runs everything that needs no account. `node tools/steer.mjs` is the test with real Claude: three short Haiku jobs, pass mark 3 of 3. **It has not been run yet**, so whether a note arrives in time in a real job is still open.
 
 ## Thanks
 
 No code was copied, but these taught us a lot: [waiting-room](https://github.com/Dav1dyang/waiting-room) (rooms that live as long as the wait, an honest count) and [Cowait](https://github.com/JaspinXu/Cowait) (notes through hooks, and that failed commands are a separate event).
+
+## License
+
+MIT
