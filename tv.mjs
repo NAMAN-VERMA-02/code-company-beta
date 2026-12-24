@@ -24,6 +24,7 @@ try {
     try { await startServer({ port: PORT, key, aloneMs: background ? 10 * 60e3 : Infinity }); } catch (e) { if (e.code !== 'EADDRINUSE') throw e; already = true; }
     if (already && !(await fetch(address).then(r => r.text())).includes('<title>Code Company')) throw new Error(`Another program uses port ${PORT}. Set CODE_COMPANY_PORT to a free one.`);
     console.log(`${already ? 'The TV is already on' : 'The TV is on (Ctrl+C switches it off)'}. If Chrome does not open by itself, open this there:\n${address}#${key}`);
-    if (!process.env.CODE_COMPANY_NO_OPEN) spawn('cmd', ['/c', 'start', '', 'chrome', `${address}#${key}`], { stdio: 'ignore', detached: true }).on('error', () => {}).unref();
+    const [open, ...how] = { win32: ['cmd', '/c', 'start', '', 'chrome'], darwin: ['open', '-a', 'Google Chrome'] }[process.platform] ?? ['google-chrome'];
+    if (!process.env.CODE_COMPANY_NO_OPEN) spawn(open, [...how, `${address}#${key}`], { stdio: 'ignore', detached: true }).on('error', () => {}).unref();
   }
 } catch (e) { console.error(e.message); process.exitCode = 1; }

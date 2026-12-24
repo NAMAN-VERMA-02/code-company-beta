@@ -59,6 +59,7 @@ export function startServer({ port, key, aloneMs = Infinity }) {
     feed.check(); lobby.tick();
     if (windows.size) seen = Date.now(); else if (Date.now() - seen > aloneMs) server.close();
   }, 1000);
-  server.on('close', () => clearInterval(beat));
+  const off = () => clearInterval(beat); // or a second start, that finds the port taken, never ends
+  server.on('close', off).on('error', off);
   return new Promise((done, fail) => server.on('error', fail).listen(port, '127.0.0.1', () => done(server)));
 }

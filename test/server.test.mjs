@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
 import { startServer } from '../server.mjs';
-import { KEY, tv, until } from './help.mjs';
+import { homeFor, KEY, tv, until } from './help.mjs';
 
 test('another website cannot reach the TV', async t => {
   const { call, own, port } = await tv(t);
@@ -32,4 +34,10 @@ test('in the background it switches off when no TV window is open, and stays on 
   const window = new AbortController(); await fetch(`http://127.0.0.1:${server.address().port}/events?key=${KEY}`, { signal: window.signal });
   await new Promise(r => setTimeout(r, 2200)); assert.equal(off, false);
   window.abort(); await until(() => off, 5e3);
+});
+
+test('starting it a second time says so and ends', async t => {
+  const { port } = await tv(t), p = spawn(process.execPath, [fileURLToPath(new URL('../tv.mjs', import.meta.url))], { env: { ...process.env, CODE_COMPANY_HOME: homeFor(port), CODE_COMPANY_PORT: port, CODE_COMPANY_NO_OPEN: '1' } });
+  let said = '', code = null; p.stdout.on('data', d => { said += d; }); p.on('close', c => { code = c; }); t.after(() => p.kill());
+  await until(() => code !== null); assert.equal(code, 0); assert.match(said, /already on/);
 });
