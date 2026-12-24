@@ -16,12 +16,18 @@ test('one line per tool call, also when "starting" arrives after "finished"', ()
   assert.deepEqual(f.view()[0].steps.map(s => [s.target, s.state]), [['a.py', 'done'], ['src/b.py', 'done']]);
 });
 
-test('Esc is seen in the log, and a note nobody read is not saved for the next job', () => {
+test('Esc is seen in the log', () => {
   const log = path.join(temp(), 'log.jsonl'), f = createFeed();
   const line = text => JSON.stringify({ type: 'user', message: { role: 'user', content: [{ type: 'text', text }] } }) + '\n';
   fs.writeFileSync(log, line('fix the cart'));
-  f.event(e('UserPromptSubmit', { transcript: log })); f.note('s', 'hello'); f.check(); assert.equal(f.working(), true);
+  f.event(e('UserPromptSubmit', { transcript: log })); f.check(); assert.equal(f.working(), true);
   fs.appendFileSync(log, line('[Request interrupted by user]') + JSON.stringify({ type: 'mode' }) + '\n'); f.check(); assert.equal(f.working(), false);
-  f.event(e('UserPromptSubmit', { transcript: 'D:/none' }));
-  assert.equal(f.event(step('PostToolUse', 3, 'a.py')), null);
+});
+
+test('a step that arrives just after the end does not switch "working" on again, a new job does', () => {
+  let time = 1e6; const f = createFeed({ now: () => time }), order = () => f.view()[0].steps.sort((a, b) => a.at - b.at).map(s => s.target);
+  f.event(e('UserPromptSubmit')); f.event(e('Stop')); time += 5e3; f.event(step('PostToolUse', 1, 'a.py'));
+  assert.equal(f.working(), false); assert.deepEqual(order(), ['a.py', 'Claude is done']);
+  f.event(e('UserPromptSubmit')); assert.equal(f.working(), true); f.event(e('Stop'));
+  time += 16e3; f.event(step('PreToolUse', 2, 'b.py')); assert.equal(f.working(), true, 'the TV was switched on in the middle of a job');
 });

@@ -43,34 +43,35 @@ function stepRow(s) {
   const li = el('li', { className: `${s.kind} ${s.level}` }, el('span', { className: 'k', textContent: s.kind === 'other' ? 'USE' : s.kind.toUpperCase() }), el('span', { className: 't', textContent: s.target }));
   if ((s.kind === 'read' && s.level !== 'skip') || s.kind === 'edit') {
     const file = s.target.split(' in ').at(-1);
-    li.append(el('button', { type: 'button', className: 'link', textContent: s.kind === 'read' ? 'This first' : 'Not this', onclick: () => tell(s.kind === 'read' ? `Look at ${file} first, it matters more.` : `Do not change ${file}. If you already did, undo that change.`) }));
+    li.append(el('button', { type: 'button', className: 'link', textContent: s.kind === 'read' ? 'Copy: this first' : 'Copy: not this', onclick: () => copy(s.kind === 'read' ? `Look at ${file} first, it matters more.` : `Do not change ${file}. If you already did, undo that change.`) }));
   }
   const why = s.state === 'now' ? 'Doing it now.' : s.why;
   if (why) li.append(el('span', { className: 'why', textContent: why }));
   if (s.kind === 'edit' && s.level !== 'skip' && s.del.length + s.ins.length) li.append(el('pre', {}, ...s.del.map(t => el('del', { textContent: `- ${t}` })), ...s.ins.map(t => el('ins', { textContent: `+ ${t}` }))));
   return li;
 }
-const noteRow = n => el('li', { className: 'note' }, el('span', { className: 'k', textContent: 'YOU' }), el('span', { className: 't', textContent: n.text }),
-  el('span', { className: 'why', textContent: n.given ? `Claude got this after ${((n.given - n.at) / 1000).toFixed(1)} s.` : n.missed ? 'Claude finished before it could read this.' : 'Claude gets this after the step it is on.' }));
 
 function drawFeed() {
   const s = session();
   $.which.hidden = sessions.length < 2;
   $.which.replaceChildren(...sessions.map(x => el('option', { value: x.id, textContent: `${x.name}${x.working ? ', working' : ''}`, selected: x === s })));
   $.nothing.textContent = s ? '' : 'No Claude seen yet. Start a job with Claude Code in the project you hooked up.';
-  $.note.disabled = !s?.working; $.note.placeholder = s?.working ? 'Tell Claude, without stopping it' : 'Claude is not working';
-  const items = s ? [...s.steps, ...s.notes].sort((a, b) => a.at - b.at) : [], low = $.steps.scrollHeight - $.steps.scrollTop - $.steps.clientHeight < 40;
+  const items = s ? s.steps.sort((a, b) => a.at - b.at) : [], low = $.steps.scrollHeight - $.steps.scrollTop - $.steps.clientHeight < 40;
   for (const id of drawn.keys()) if (!items.some(i => i.id === id)) { drawn.get(id)[1].remove(); drawn.delete(id); }
   items.forEach((item, at) => {
     const from = JSON.stringify(item), old = drawn.get(item.id);
-    if (old?.[0] !== from) { const row = item.kind ? stepRow(item) : noteRow(item); old ? old[1].replaceWith(row) : null; drawn.set(item.id, [from, row]); }
+    if (old?.[0] !== from) { const row = stepRow(item); old ? old[1].replaceWith(row) : null; drawn.set(item.id, [from, row]); }
     const row = drawn.get(item.id)[1]; if ($.steps.children[at] !== row) $.steps.insertBefore(row, $.steps.children[at] ?? null);
   });
   if (low) $.steps.scrollTop = $.steps.scrollHeight;
   drawState();
 }
-async function tell(text) { $.told.textContent = await post('/note', { session: session()?.id, text }) ? '' : 'Not sent: Claude has already finished. Type it in Claude Code.'; }
-$.tell.onsubmit = e => { e.preventDefault(); const t = $.note.value.trim(); if (t) { $.note.value = ''; tell(t); } };
+/** You paste it yourself, so Claude knows it comes from you. What a hook handed over, Claude ignored: 0 of 3 on 2026-12-25. */
+async function copy(text) {
+  // The small window has its own clipboard, and only the window you clicked in may use it.
+  const ok = await $.tv.ownerDocument.defaultView.navigator.clipboard.writeText(text).then(() => true, () => false);
+  $.told.textContent = ok ? `Copied: "${text}" Paste it in Claude Code, also while it works.` : `Could not copy. Type this in Claude Code: ${text}`;
+}
 $.which.onchange = () => { picked = $.which.value; drawFeed(); };
 $.only.onclick = () => { const on = $.steps.classList.toggle('only'); $.only.ariaPressed = on; $.only.textContent = on ? 'Show everything' : 'Only what is worth a look'; };
 
@@ -108,8 +109,7 @@ const lobby = {
     $.name.textContent = `Someone who writes ${names.of(lang)}`;
     $.same.textContent = again ? 'You both wanted to meet again.' : same.length ? `You both wrote: ${same.join(', ')}` : why === 'claude' ? 'Their Claude is working too.' : 'They are free right now.';
     face(); say($.job, line); translation(false);
-    if ($.tv.ownerDocument.activeElement === $.note) $.told.textContent = 'Someone is here for you, on channel 2.'; // do not pull the screen away from a half-written note
-    else { if (now !== 2) channel(2); $.msg.focus(); }
+    if (now !== 2) channel(2); $.msg.focus();
   },
   said({ text, you }) {
     const low = $.talk.scrollHeight - $.talk.scrollTop - $.talk.clientHeight < 60, li = el('li', { className: you ? 'me' : '' }, you ? 'You: ' : 'They: ');
@@ -180,7 +180,7 @@ const toEnd = () => { for (const list of [$.steps, $.talk]) list.scrollTop = lis
 // ---------- the knob, the keys, the window on top ----------
 let now = 0;
 function channel(n) {
-  now = n; snow(420); $.ask.hidden = true; $.home.hidden = n > 0; $.show.hidden = n === 0; $.show.classList.toggle('meet', n === 2);
+  now = n; snow(420); $.ask.hidden = true; $.told.textContent = ''; $.home.hidden = n > 0; $.show.hidden = n === 0; $.show.classList.toggle('meet', n === 2);
   $.ch.textContent = n === 2 ? 'CH 02 MEET' : 'CH 01 WATCH'; $.chn.textContent = n; $.knob.firstElementChild.style.transform = `rotate(${n * 60 - 60}deg)`;
   $.steps.scrollTop = $.steps.scrollHeight;
 }

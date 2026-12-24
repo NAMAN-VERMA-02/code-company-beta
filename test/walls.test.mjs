@@ -5,13 +5,13 @@ import test from 'node:test';
 import { event, homeFor, runHook, tv } from './help.mjs';
 
 test('the other person sees only the line you typed, your language and your messages', async t => {
-  const { port, open, post } = await tv(t), home = homeFor(port);
+  const { port, open } = await tv(t), home = homeFor(port);
   await runHook(home, event('UserPromptSubmit', { prompt: 'SECRET-PROMPT', cwd: 'D:/SECRET-FOLDER' }));
   const a = await open(), b = await open();
   await a.do('join', { line: 'a bus timetable', lang: 'hi', free: false, cwd: 'SECRET-EXTRA', file: 'SECRET-EXTRA' }); await b.do('join', { line: 'a train map', lang: 'pt', free: false });
   await b.saw('met');
   await runHook(home, event('PostToolUse', { cwd: 'D:/SECRET-FOLDER', tool_name: 'Edit', tool_use_id: 't', tool_input: { file_path: 'D:/SECRET-FOLDER/SECRET-FILE.py', old_string: 'SECRET-OLD', new_string: 'SECRET-NEW' }, tool_response: 'SECRET-OUTPUT' }));
-  await post('/note', { session: 's1', text: 'SECRET-NOTE' }); await a.do('say', { text: 'hello' }); await b.saw('said');
+  await a.do('say', { text: 'hello' }); await b.saw('said');
   await runHook(home, event('PostToolUse', { tool_name: 'Read', tool_use_id: 'u', tool_input: {} })); await runHook(home, event('Stop')); await b.saw('closing');
   const seen = JSON.stringify(b.lobby());
   assert.ok(!/SECRET/.test(seen), seen); assert.ok(!seen.includes(a.who), 'not even your lobby id');
@@ -31,5 +31,8 @@ test('what the other person writes never comes out of the hook', async t => {
 test('the lobby and the feed do not know each other', () => {
   const code = f => fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
   assert.ok(!/^\s*import/m.test(code('lobby.mjs'))); assert.ok(!/import .*lobby/.test(code('feed.mjs')));
-  assert.equal(code('server.mjs').match(/feed\.note\(/g).length, 1); assert.match(code('server.mjs'), /pathname === '\/note'\) return answer\(feed\.note\(/);
+});
+
+test('nothing goes back to Claude: the hook has no way to print', () => {
+  assert.ok(!/stdout|stderr|console\.|additionalContext/.test(fs.readFileSync(new URL('../hook.cjs', import.meta.url), 'utf8')));
 });

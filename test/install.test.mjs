@@ -13,7 +13,7 @@ test('keeps the hooks and settings already there, twice in changes nothing, out 
   fs.mkdirSync(path.dirname(file)); fs.writeFileSync(file, '\uFEFF' + JSON.stringify(before));
   install(dir); const once = read(file); install(dir); assert.deepEqual(read(file), once);
   assert.deepEqual(once.hooks.PostToolUse[0], before.hooks.PostToolUse[0]); assert.equal(once.hooks.PostToolUse.length, 2); assert.deepEqual(once.permissions, before.permissions);
-  assert.equal(once.hooks.PreToolUse[0].hooks[0].async, true);
+  assert.deepEqual(Object.entries(once.hooks).filter(([, g]) => g.at(-1).hooks[0].async).map(([name]) => name).sort(), ['PostToolUse', 'PostToolUseFailure', 'PreToolUse'], 'Claude waits for the TV only at the start and end of a job');
   uninstall(dir); assert.deepEqual(read(file), before);
 });
 

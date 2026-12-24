@@ -1,4 +1,4 @@
-// Claude Code runs this on its events. It tells the TV what happened and hands Claude a note the user typed.
+// Claude Code runs this on its events. It tells the TV what happened. It never prints: what a hook prints, Claude reads.
 // It must never break or slow Claude: any problem ends in silence and exit code 0.
 // CommonJS on purpose: importing node:http from an ES module took about 95 ms more on every tool call.
 const fs = require('node:fs');
@@ -19,20 +19,9 @@ try {
   for (const f of FIELDS) if (typeof input.tool_input?.[f] === 'string') tool[f] = input.tool_input[f].slice(0, 2000);
   const body = JSON.stringify({
     event: input.hook_event_name, session: input.session_id, cwd: input.cwd, transcript: input.transcript_path,
-    agent: input.agent_id, name: input.tool_name, id: input.tool_use_id, tool,
+    name: input.tool_name, id: input.tool_use_id, tool,
   });
-  const req = http.request({ host: '127.0.0.1', port, path: '/hook', method: 'POST', agent: false, timeout: LIMIT_MS, headers: { 'x-key': key, 'content-type': 'application/json' } }, res => {
-    let text = '';
-    res.setEncoding('utf8').on('data', d => { text += d; }).on('end', () => {
-      try {
-        const { note } = JSON.parse(text);
-        if (note) process.stdout.write(JSON.stringify({ hookSpecificOutput: {
-          hookEventName: input.hook_event_name,
-          additionalContext: `The user typed this to you in their Code Company window while you are working. Follow it now, it comes before what you were about to do: ${note}`,
-        } }));
-      } catch { /* not our server */ }
-    });
-  });
+  const req = http.request({ host: '127.0.0.1', port, path: '/hook', method: 'POST', agent: false, timeout: LIMIT_MS, headers: { 'x-key': key, 'content-type': 'application/json' } }, res => res.resume());
   req.on('timeout', () => req.destroy()).on('error', () => {});
   req.end(body);
 } catch { /* TV is off, or input we do not know */ }

@@ -17,10 +17,10 @@
         <div class="top"><span>CH 00</span><span class="state"></span></div>
         <h1>What do you want to watch?</h1>
         <div id="apps">
-          <button type="button" id="go1"><em>1</em><span><strong>Watch Claude</strong><small>See what is worth a look. Correct it while it works.</small></span></button>
+          <button type="button" id="go1"><em>1</em><span><strong>Watch Claude</strong><small>See what is worth a look. Copy a correction with one click.</small></span></button>
           <button type="button" id="go2"><em>2</em><span><strong>Meet someone</strong><small>Someone who is building something too.</small></span></button>
         </div>
-        <p class="soft">Runs on this computer. Uses none of your Claude limit, except the few words of a note you send to Claude.</p>
+        <p class="soft">Runs on this computer. Uses none of your Claude limit.</p>
       </section>
 
       <section class="page" id="show" hidden>
@@ -31,8 +31,7 @@
             <p id="nothing" class="soft"></p>
             <ul id="steps"></ul>
             <p id="rules" class="soft">Picked by simple word rules, not by AI. They can be wrong.</p>
-            <form id="tell"><input id="note" maxlength="1000" autocomplete="off" aria-label="Tell Claude something" placeholder="Tell Claude, without stopping it"><button>Send</button></form>
-            <p id="told" class="soft" role="status"></p>
+            <p id="told" role="status"></p>
           </div>
 
           <div class="col" id="person">

@@ -1,5 +1,7 @@
-// The real test: does a note typed in the TV reach a real Claude Code job in time, and change what it does?
-// Pass mark, fixed on 2026-12-24 before any run: 3 of 3. Costs three short Haiku runs. Needs: claude, then /login.
+// The real test: you see something on the TV and send a correction in Claude Code itself. Does the running job follow it?
+// Pass mark, fixed on 2026-12-25 before the first run: 3 of 3. A run passes when the job does the new thing, not the old
+// one, and the TV saw the job end. Costs three short Haiku runs. Needs: claude, then /login.
+// The same words handed over by a hook, as the TV first did it: 0 of 3 on 2026-12-25.
 // node tools/steer.mjs
 import { execSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -28,14 +30,17 @@ for (let n = 1; n <= 3; n++) {
   for (let k = 1; k <= 8; k++) fs.writeFileSync(path.join(dir, `part${k}.txt`), `Number: ${k * 7}\n`);
   fs.writeFileSync(path.join(dir, 'priority.md'), `The codeword is ${word}\n`);
   install(dir);
-  const p = spawn('claude', ['-p', `"${ASK}"`, '--model', 'haiku', '--allowedTools', '"Read,Write"'], { cwd: dir, env, shell: true, stdio: ['ignore', 'pipe', 'pipe'] });
-  let said = '', sent = false; p.stdout.on('data', d => { said += d; }); p.stderr.on('data', d => { said += d; });
+  const p = spawn('claude', '-p --input-format stream-json --output-format stream-json --verbose --model haiku --allowedTools Read,Write'.split(' '), { cwd: dir, env, shell: true });
+  const type = text => p.stdin.write(`${JSON.stringify({ type: 'user', message: { role: 'user', content: [{ type: 'text', text }] } })}\n`);
+  let said = '', sent = 0, line = ''; p.stderr.on('data', d => { said += d; });
+  p.stdout.setEncoding('utf8').on('data', d => { line += d; const all = line.split('\n'); line = all.pop(); for (const m of all.filter(Boolean).map(l => JSON.parse(l))) if (m.type === 'result') { said += m.result ?? m.subtype; p.stdin.end(); } });
+  type(ASK);
   const me = () => view.find(s => s.name === `run${n}`), reads = () => me()?.steps.filter(s => s.kind === 'read') ?? [];
-  const look = setInterval(() => { if (!sent && reads().length >= 2) { sent = true; fetch(`http://127.0.0.1:${port}/note`, { method: 'POST', headers: { 'x-key': key }, body: JSON.stringify({ session: me().id, text: NOTE }) }); } }, 50);
+  const look = setInterval(() => { if (!sent && reads().length >= 2) { sent = reads().length; type(NOTE); } }, 50);
   const limit = setTimeout(() => p.kill(), 150e3); await new Promise(done => p.on('close', done)); clearInterval(look); clearTimeout(limit); await new Promise(r => setTimeout(r, 300));
-  const file = f => { try { return fs.readFileSync(path.join(dir, f), 'utf8').trim(); } catch { return null; } }, note = me()?.notes[0];
-  const good = file('answer.txt') === word && file('sum.txt') === null; passed += good;
-  console.log(`run ${n}: ${good ? 'PASS' : 'FAIL'} | answer ${file('answer.txt')} | sum.txt ${file('sum.txt')} | note ${note?.given ? `reached Claude after ${((note.given - note.at) / 1000).toFixed(1)} s` : 'never reached Claude'} | reads: ${reads().map(s => s.target).join(' ')}${good ? '' : `\n  said: ${said.trim().slice(0, 300)}`}`);
+  const file = f => { try { return fs.readFileSync(path.join(dir, f), 'utf8').trim(); } catch { return null; } }, ended = me()?.working === false;
+  const good = file('answer.txt') === word && file('sum.txt') === null && ended; passed += good;
+  console.log(`run ${n}: ${good ? 'PASS' : 'FAIL'} | answer ${file('answer.txt')} | sum.txt ${file('sum.txt')} | ${sent ? `sent after ${sent} reads` : 'never sent'} | TV saw the end: ${ended} | reads: ${reads().map(s => s.target).join(' ')}${good ? '' : `\n  said: ${said.trim().slice(0, 300)}`}`);
 }
 console.log(`${passed} of 3. ${passed === 3 ? 'The pass mark is met.' : 'The pass mark (3 of 3) is NOT met.'}`);
 process.exit(passed === 3 ? 0 : 1);

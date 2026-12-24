@@ -48,12 +48,7 @@ export function startServer({ port, key }) {
     req.setEncoding('utf8');
     try { for await (const part of req) if ((text += part).length > 64e3) return answer(413); data = JSON.parse(text); } catch { return answer(400); }
     if (data === null || typeof data !== 'object') return answer(400);
-    if (url.pathname === '/hook') {
-      const note = feed.event(data);
-      if (note) res.on('close', () => { if (!res.writableFinished) feed.giveBack(note); });
-      return answer(200, note ? { note: note.text } : {});
-    }
-    if (url.pathname === '/note') return answer(feed.note(data.session, data.text) ? 200 : 409);
+    if (url.pathname === '/hook') { feed.event(data); return answer(200); }
     if (url.pathname.startsWith('/lobby/')) return answer(lobby.act(data.who, url.pathname.slice(7), data) ? 200 : 409);
     answer(404);
   });

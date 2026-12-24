@@ -16,26 +16,9 @@ test('gives up quickly when the TV hangs', async t => {
   assert.deepEqual([r.code, r.out], [0, '']); assert.ok(r.ms < 12e3, `${r.ms} ms`); // mostly Node starting, on a busy computer
 });
 
-test('uses no Claude limit: without a note it prints nothing at all', async t => {
-  const { port } = await tv(t), home = homeFor(port);
-  for (const name of ['UserPromptSubmit', 'PreToolUse', 'PostToolUse', 'PostToolUseFailure', 'Stop', 'SessionEnd']) assert.equal((await runHook(home, tool(name))).out, '', name);
-});
-
-test('hands a note over once, after the next tool call of the main conversation', async t => {
-  const { port, post } = await tv(t), home = homeFor(port);
-  await runHook(home, event('UserPromptSubmit'));
-  assert.equal((await post('/note', { session: 's1', text: 'Leave tax.py alone' })).code, 200);
-  assert.equal((await runHook(home, tool('PreToolUse'))).out, '');
-  assert.equal((await runHook(home, tool('PostToolUse', { agent_id: 'helper' }))).out, '');
-  const { hookSpecificOutput: o } = JSON.parse((await runHook(home, tool('PostToolUse'))).out);
-  assert.equal(o.hookEventName, 'PostToolUse'); assert.match(o.additionalContext, /Leave tax\.py alone$/);
-  assert.equal((await runHook(home, tool('PostToolUse'))).out, '');
-});
-
-test('a note still waiting at the end holds Claude back once', async t => {
-  const { port, post } = await tv(t), home = homeFor(port);
-  await runHook(home, event('UserPromptSubmit')); await post('/note', { session: 's1', text: 'One more thing' });
-  assert.match(JSON.parse((await runHook(home, event('Stop'))).out).hookSpecificOutput.additionalContext, /One more thing$/);
-  assert.equal((await runHook(home, event('Stop', { stop_hook_active: true }))).out, '');
-  assert.equal((await post('/note', { session: 's1', text: 'too late' })).code, 409);
+test('uses no Claude limit: it prints nothing, whatever the server answers', async t => {
+  const answer = JSON.stringify({ note: 'x', hookSpecificOutput: { hookEventName: 'PostToolUse', additionalContext: 'x' } });
+  const odd = http.createServer((req, res) => res.end(answer)); await new Promise(r => odd.listen(0, '127.0.0.1', r)); t.after(() => { odd.closeAllConnections(); odd.close(); });
+  for (const home of [homeFor((await tv(t)).port), homeFor(odd.address().port)])
+    for (const r of await Promise.all(['UserPromptSubmit', 'PreToolUse', 'PostToolUse', 'PostToolUseFailure', 'Stop', 'SessionEnd'].map(name => runHook(home, tool(name))))) assert.deepEqual([r.code, r.out, r.err], [0, '', '']);
 });

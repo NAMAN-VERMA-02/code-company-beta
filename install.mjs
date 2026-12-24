@@ -21,8 +21,8 @@ function change(project, add) {
   if (add) for (const event of EVENTS) {
     // The hook stops itself after a second. The rest is for Node to start: 5 s was seen on a laptop with no free memory.
     const hook = { type: 'command', command: 'node', args: [HOOK], timeout: 15 };
-    // "Starting a tool" is only for the screen, so Claude does not wait for it.
-    if (event === 'PreToolUse') hook.async = true;
+    // The TV only watches, so Claude does not wait for it between steps. Start and end of a job do wait, so they stay in order.
+    if (/ToolUse/.test(event)) hook.async = true;
     (hooks[event] ??= []).push({ hooks: [hook] });
   }
   if (Object.keys(hooks).length) settings.hooks = hooks; else delete settings.hooks;

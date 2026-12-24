@@ -54,22 +54,22 @@ h2{font:700 21px/1.2 var(--osd)}
 #bar select{background:var(--ink);border:1px solid var(--line);padding:4px 8px;max-width:50%}
 #steps,#talk{flex:1;min-height:0;overflow:hidden auto;list-style:none;padding:0;scrollbar-width:thin;scrollbar-color:var(--soft) #0000}
 #steps li{display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:2px 10px;align-items:baseline;padding:5px 0 5px 8px;border-left:4px solid #0000;overflow-wrap:anywhere}
-#steps .k{color:var(--soft)}#steps .edit .k{color:var(--yellow)}#steps .note .k,#steps .done .k{color:var(--green)}
+#steps .k{color:var(--soft)}#steps .edit .k{color:var(--yellow)}#steps .done .k{color:var(--green)}
+#told{color:var(--green)}
 #steps .t{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 #steps .why{grid-column:2/-1;font-size:13.5px;color:var(--soft)}
 #steps .look{border-color:var(--red)}
 #steps .look .why{color:var(--red)}
 #steps .skip .t{color:var(--soft)}
-#steps.only li:not(.look):not(.note):not(.done){display:none}
+#steps.only li:not(.look):not(.done){display:none}
 #steps pre{grid-column:2/-1;font:14px/1.45 var(--osd);background:var(--ink);padding:7px 11px;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere}
 #steps ins{color:var(--green);text-decoration:none;display:block}#steps del{color:var(--red);text-decoration:none;display:block}
 .meet #steps pre,.meet #steps .link,.meet #rules{display:none}.meet #steps li{grid-template-columns:52px minmax(0,1fr)}
-#tell,#say{display:flex;gap:10px;margin-top:10px;border-bottom:2px solid var(--white)}
-#tell input,#say input{flex:1;min-width:0;background:none;border:0;padding:10px 0;outline:0}
+#say{display:flex;gap:10px;margin-top:10px;border-bottom:2px solid var(--white)}
+#say input{flex:1;min-width:0;background:none;border:0;padding:10px 0;outline:0}
 ::placeholder{color:var(--soft);opacity:1}
-#tell:focus-within,#say:focus-within{border-color:var(--yellow)}
-#tell button,#say button{color:var(--yellow);font-weight:700;padding:0 4px;min-height:44px}
-#tell:has(:disabled){opacity:.6}
+#say:focus-within{border-color:var(--yellow)}
+#say button{color:var(--yellow);font-weight:700;padding:0 4px;min-height:44px}
 
 #setup{display:flex;flex-direction:column;gap:7px;overflow:auto;padding:2px}
 #setup h2{margin-bottom:6px}
@@ -115,7 +115,7 @@ h2{font:700 21px/1.2 var(--osd)}
   #apps{grid-template-columns:1fr;gap:10px}#apps button{min-height:0;flex-direction:row;justify-content:start;gap:16px;padding:12px;align-items:center}#apps em{font-size:30px}#apps strong{font-size:17px}
   .meet #split{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
   .meet #person{border-left:0;border-top:2px solid var(--line);margin:4px 0 0;padding:8px 0 0}
-  .meet #bar,.meet #tell,.meet #told,.meet #nothing,.meet #steps li:not(:last-child),.meet #steps .why{display:none}
+  .meet #bar,.meet #told,.meet #nothing,.meet #steps li:not(:last-child),.meet #steps .why{display:none}
   .meet #steps{overflow:hidden}.meet #steps .t{-webkit-line-clamp:1}
   #who{grid-template-columns:32px 1fr;margin-bottom:4px}#who canvas{width:32px;height:32px}
   #acts button{flex:1;padding:0 6px}#acts{margin-top:6px;gap:6px}
