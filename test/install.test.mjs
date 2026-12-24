@@ -22,3 +22,11 @@ test('does not touch a file it cannot read, and taking out of a clean project cr
   uninstall(dir); assert.equal(fs.existsSync(file), false);
   fs.mkdirSync(path.dirname(file)); fs.writeFileSync(file, '{ broken'); assert.throws(() => install(dir), /not valid JSON/); assert.equal(fs.readFileSync(file, 'utf8'), '{ broken');
 });
+
+test('the plugin has the same hooks as the install into one project', () => {
+  const dir = temp(); install(dir);
+  const plain = hooks => Object.fromEntries(Object.entries(hooks).map(([name, [{ hooks: [{ args, ...rest }] }]]) => [name, { ...rest, file: path.basename(args[0]) }]));
+  const { UserPromptExpansion, ...plugin } = read(new URL('../hooks/hooks.json', import.meta.url)).hooks;
+  assert.deepEqual(plain(plugin), plain(read(path.join(dir, '.claude', 'settings.local.json')).hooks));
+  assert.deepEqual([UserPromptExpansion[0].matcher, plain({ UserPromptExpansion }).UserPromptExpansion.file], ['code-company:tv', 'open.mjs']);
+});

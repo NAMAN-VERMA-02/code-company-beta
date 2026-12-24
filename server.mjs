@@ -11,7 +11,9 @@ const HEADERS = {
   'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer', 'cache-control': 'no-store',
 };
 
-export function startServer({ port, key }) {
+/** aloneMs: switch off after this long without an open TV window. */
+export function startServer({ port, key, aloneMs = Infinity }) {
+  let seen = Date.now();
   const windows = new Map(); // who -> open event stream
   const push = (who, name, data) => windows.get(who)?.write(`event: ${name}\ndata: ${JSON.stringify(data)}\n\n`);
   const lobby = createLobby({ send: (who, message) => push(who, 'lobby', message) });
@@ -53,7 +55,10 @@ export function startServer({ port, key }) {
     answer(404);
   });
 
-  const beat = setInterval(() => { feed.check(); lobby.tick(); }, 1000);
+  const beat = setInterval(() => {
+    feed.check(); lobby.tick();
+    if (windows.size) seen = Date.now(); else if (Date.now() - seen > aloneMs) server.close();
+  }, 1000);
   server.on('close', () => clearInterval(beat));
   return new Promise((done, fail) => server.on('error', fail).listen(port, '127.0.0.1', () => done(server)));
 }

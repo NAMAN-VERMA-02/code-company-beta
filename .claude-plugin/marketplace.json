@@ -1,0 +1,6 @@
+{
+  "name": "code-company",
+  "description": "Code Company (beta), a small TV beside Claude Code.",
+  "owner": { "name": "NAMAN VERMA", "url": "https://github.com/NAMAN-VERMA-02" },
+  "plugins": [{ "name": "code-company", "source": "./", "description": "Watch what is worth a look, and meet someone who is building too." }]
+}

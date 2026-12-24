@@ -24,6 +24,10 @@ test('Esc is seen in the log', () => {
   fs.appendFileSync(log, line('[Request interrupted by user]') + JSON.stringify({ type: 'mode' }) + '\n'); f.check(); assert.equal(f.working(), false);
 });
 
+test('a job that ends with an error, such as a used up limit, ends on the TV too', () => {
+  const f = createFeed(); f.event(e('UserPromptSubmit')); f.event(e('StopFailure')); assert.equal(f.working(), false);
+});
+
 test('a step that arrives just after the end does not switch "working" on again, a new job does', () => {
   let time = 1e6; const f = createFeed({ now: () => time }), order = () => f.view()[0].steps.sort((a, b) => a.at - b.at).map(s => s.target);
   f.event(e('UserPromptSubmit')); f.event(e('Stop')); time += 5e3; f.event(step('PostToolUse', 1, 'a.py'));

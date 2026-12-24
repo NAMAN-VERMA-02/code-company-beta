@@ -12,6 +12,8 @@ setTimeout(() => process.exit(0), LIMIT_MS + 200).unref();
 
 try {
   const input = JSON.parse(fs.readFileSync(0, 'utf8'));
+  // Our own command stops before Claude sees it, so no job starts.
+  if (/^\/code-company:/.test(input.prompt)) process.exit(0);
   // The same file home.mjs writes.
   const { port, key } = JSON.parse(fs.readFileSync(path.join(process.env.CODE_COMPANY_HOME ?? path.join(os.homedir(), '.code-company'), 'state.json'), 'utf8'));
   // Only short pieces travel, and only to this computer. Never the prompt, never what a file or a command returned.

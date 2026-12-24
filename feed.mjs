@@ -50,6 +50,7 @@ export function createFeed({ now = Date.now, changed = () => {} } = {}) {
       }
     }
     if (e.event === 'Stop' && s.working) finish(s, 'Claude is done');
+    if (e.event === 'StopFailure' && s.working) finish(s, 'Claude stopped with an error, maybe your limit');
     if (e.event === 'SessionEnd' && s.working) finish(s, 'Claude Code was closed');
     changed();
   }

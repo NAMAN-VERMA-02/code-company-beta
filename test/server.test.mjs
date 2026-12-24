@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { KEY, tv } from './help.mjs';
+import { startServer } from '../server.mjs';
+import { KEY, tv, until } from './help.mjs';
 
 test('another website cannot reach the TV', async t => {
   const { call, own, port } = await tv(t);
@@ -24,4 +25,11 @@ test('events need the key, and the page itself does not contain it', async t => 
 test('broken and huge bodies are refused', async t => {
   const { call } = await tv(t), send = body => call('POST', '/hook', { headers: { 'x-key': KEY }, body }).then(r => r.code);
   assert.equal(await send('{'), 400); assert.equal(await send('null'), 400); assert.equal(await send(`"${'x'.repeat(70e3)}"`), 413);
+});
+
+test('in the background it switches off when no TV window is open, and stays on while one is', async () => {
+  const server = await startServer({ port: 0, key: KEY, aloneMs: 500 }); let off = false; server.on('close', () => { off = true; });
+  const window = new AbortController(); await fetch(`http://127.0.0.1:${server.address().port}/events?key=${KEY}`, { signal: window.signal });
+  await new Promise(r => setTimeout(r, 2200)); assert.equal(off, false);
+  window.abort(); await until(() => off, 5e3);
 });

@@ -8,16 +8,33 @@ A small TV beside Claude Code. While your Claude works, watch what is worth a lo
 
 ## Try it
 
-Needs Node 22 or newer, Chrome and Claude Code. Made and tried on Windows 11 only.
+Needs Node 22 or newer, Chrome, and Claude Code 2.1.275 or newer. Made and tried on Windows 11 only.
+
+Once, in Claude Code (then start a new session):
+
+```
+/plugin install code-company --marketplace NAMAN-VERMA-02/code-company-beta
+```
+
+Whenever you want the TV:
+
+```
+/code-company:tv
+```
+
+It opens in Chrome. The command stops on your computer, so Claude never gets it. Give Claude a job and turn the knob to channel 1. For channel 2, click "Open a second TV" and tick "I am free now" there. Ten minutes after you close the last TV it switches itself off. `/plugin uninstall code-company` takes everything out.
+
+<details>
+<summary>Without the plugin, for one project only</summary>
 
 ```
 git clone https://github.com/NAMAN-VERMA-02/code-company-beta
 node code-company-beta/tv.mjs path/to/your-project
 ```
 
-This adds hooks to that one project (`.claude/settings.local.json`), switches the TV on and opens it. Start a Claude Code job in the project and turn the knob to channel 1. For channel 2, click "Open a second TV" and tick "I am free now" there.
+This adds hooks to that project's `.claude/settings.local.json` and leaves the rest of the file alone. Take them out again with `node code-company-beta/tv.mjs off path/to/your-project`. Do this before you move or delete the `code-company-beta` folder, or Claude Code will look for a hook that is gone.
 
-Take the hooks out again: `node code-company-beta/tv.mjs off path/to/your-project`. Do this before you move or delete the `code-company-beta` folder, or Claude Code will look for a hook that is gone.
+</details>
 
 ## What it does
 
