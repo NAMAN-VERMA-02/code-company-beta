@@ -35,8 +35,12 @@ let shown = '';
 const session = () => { const s = sessions.find(x => x.id === picked) ?? sessions.find(x => x.id === shown && x.working) ?? sessions[0]; shown = s?.id; return s; };
 const clock = ms => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}`;
 function drawState() {
-  const s = session(), text = !online ? ['The TV is off. Type /code-company:tv in Claude Code'] : s?.working ? ['Claude is working, ', el('b', { textContent: clock(Date.now() - s.since) })] : ['Claude is not working'];
-  for (const box of $.tv.querySelectorAll('.state')) box.replaceChildren(...text.map(t => t.cloneNode?.(true) ?? t));
+  // Any session that waits for you comes first, also when another one is on the screen.
+  const s = session(), waits = online && sessions.find(x => x.asked), ago = ms => el('b', { textContent: clock(Date.now() - ms) });
+  const text = !online ? ['The TV is off. Type /code-company:tv in Claude Code'] : waits ? [`Claude${waits === s ? '' : ` in ${waits.name}`} asked for you `, ago(waits.asked), ' ago']
+    : s?.working ? ['Claude is working, ', ago(s.since)] : [s?.steps.findLast(x => x.kind === 'done')?.target ?? 'Claude is not working'];
+  for (const box of $.tv.querySelectorAll('.state')) { box.classList.toggle('asks', !!waits); box.replaceChildren(...text.map(t => t.cloneNode?.(true) ?? t)); }
+  document.title = `${text[0].replace(/[, ]+$/, '')} - Code Company`; // you see it on the tab while you are somewhere else
 }
 setInterval(drawState, 1000);
 
@@ -47,7 +51,7 @@ function stepRow(s) {
     const file = s.file ?? s.target;
     li.append(el('button', { type: 'button', className: 'link', textContent: s.kind === 'read' ? 'Copy: this first' : 'Copy: not this', onclick: () => copy(s.kind === 'read' ? `Look at ${file} first, it matters more.` : `Do not change ${file}. If you already did, undo that change.`) }));
   }
-  const why = s.state === 'now' ? 'Doing it now.' : s.why;
+  const why = s.state === 'now' ? 'Not finished yet.' : s.why;
   if (why) li.append(el('span', { className: 'why', textContent: why }));
   if (s.kind === 'edit' && s.level !== 'skip' && s.del.length + s.ins.length) li.append(el('pre', {}, ...s.del.map(t => el('del', { textContent: `- ${t}` })), ...s.ins.map(t => el('ins', { textContent: `+ ${t}` }))));
   return li;
@@ -59,7 +63,8 @@ function drawFeed() {
   const list = [...sessions].sort((a, b) => a.id < b.id ? -1 : 1).map(x => [x.id, `${x.name}${x.working ? ', working' : ''}`]);
   if ($.which.dataset.list !== `${list}`) { $.which.dataset.list = `${list}`; $.which.replaceChildren(...list.map(([value, textContent]) => el('option', { value, textContent }))); }
   $.which.value = s?.id ?? '';
-  $.nothing.textContent = s ? '' : 'No Claude seen yet. Start a job in Claude Code.';
+  $.nothing.textContent = s ? '' : 'No Claude seen yet. Start a job in Claude Code. Did you just install the plugin? Then open a new Claude Code session first.';
+  $.only.hidden = $.rules.hidden = !s;
   const items = s ? s.steps.sort((a, b) => a.at - b.at) : [], low = $.steps.scrollHeight - $.steps.scrollTop - $.steps.clientHeight < 40;
   for (const id of drawn.keys()) if (!items.some(i => i.id === id)) { drawn.get(id)[1].remove(); drawn.delete(id); }
   items.forEach((item, at) => {
@@ -101,7 +106,7 @@ function lobbyState({ state, others }) {
   was = state; if (state === 'off') $.rate1.hidden = $.report1.hidden = true;
   $.holdline.textContent = ended || (state === 'resting' ? 'Your Claude is not working' : 'Looking for someone');
   $.holdmore.textContent = state === 'resting' ? 'You are back in the lobby when Claude starts its next job. Or press Stop, tick "I am free now" and look again.'
-    : others ? 'Others are here, but you met them a moment ago. It can take up to a minute.' : 'Nobody else is here right now. Keep watching Claude, this TV will tell you.';
+    : others ? 'Others are here, but you met them a moment ago. It can take up to a minute.' : 'This beta has no online lobby yet, so nobody else can come. To try the chat, open a second TV and join there too.';
 }
 const bye = { next: ['', 'They went to the next person.'], stop: ['', 'They left.'], report: ['Reported. You two do not meet again while both TVs stay open.'], done: ['Your Claude is done, so the chat closed.', 'Their Claude is done, so the chat closed.'] };
 const lobby = {

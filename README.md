@@ -37,6 +37,7 @@ To work on the code: clone it, start Claude Code with `claude --plugin-dir path/
 | | |
 |---|---|
 | **1. Watch** | Every read, edit and command as it happens. Money, login, deletes, failed commands and a test changed without its code are marked, with the reason. These are word lists, not AI, and they can be wrong. |
+| **Claude needs you** | When Claude waits for your OK or asks you something, the TV says so after about seven seconds, on every channel and in the title of the tab. |
 | **Correct** | "Copy: not this" puts a correction on your clipboard. Paste it in Claude Code, also while it works. |
 | **2. Meet** | One line about what you build, then Next, Stop, Rate, Report. People whose lines share words meet first. When a Claude is done, the room closes in ten seconds. |
 | **Languages** | Chrome translates what the other person writes, on your computer. The first time per language it needs a click and a download by Chrome, which can get stuck. Hindi in English letters is not translated. |

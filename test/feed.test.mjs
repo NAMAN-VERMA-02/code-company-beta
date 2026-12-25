@@ -60,3 +60,13 @@ test('a failed command is marked, old steps are dropped, a prompt in the middle 
   f.event(step('PostToolUse', 1, 'a.py')); f.event(e('UserPromptSubmit')); f.event(step('PostToolUse', 2, 'test_a.py')); assert.equal(f.view()[0].steps.at(-1).level, '');
   for (let i = 3; i < 90; i++) f.event(step('PostToolUse', i, `f${i}.py`)); assert.equal(f.view()[0].steps.length, 40); assert.equal(f.view()[0].steps.at(-1).file, 'f89.py');
 });
+
+test('the TV says when Claude waits for you, until you answered', () => {
+  const f = createFeed(), asked = () => !!f.view()[0].asked, run = (event, id, more) => f.event(e(event, { id, name: 'Bash', tool: { command: 'x' }, ...more }));
+  f.event(e('UserPromptSubmit')); run('PreToolUse', 1); assert.equal(asked(), false); f.event(e('Notification')); assert.equal(asked(), true);
+  run('PreToolUse', 2, { agent: true }); run('PostToolUse', 2, { agent: true }); assert.equal(asked(), true, 'a helper goes on beside it');
+  run('PostToolUse', 1); assert.equal(asked(), false, 'you said yes');
+  run('PreToolUse', 3); f.event(e('Notification')); run('PreToolUse', 4); assert.equal(asked(), false, 'you said no and Claude went on');
+  f.event(e('PreToolUse', { id: 5, name: 'AskUserQuestion', tool: {} })); assert.equal(asked(), true); f.event(e('Stop')); assert.equal(asked(), false);
+  f.event(e('Notification')); assert.equal(asked(), false, 'after the end there is nothing to wait for');
+});

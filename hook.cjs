@@ -22,7 +22,7 @@ try {
   for (const f of FIELDS) if (typeof input.tool_input?.[f] === 'string') tool[f] = input.tool_input[f].slice(0, 20000);
   const body = JSON.stringify({
     event: input.hook_event_name, session: input.session_id, cwd: input.cwd, transcript: input.transcript_path,
-    name: input.tool_name, id: input.tool_use_id, tool,
+    agent: !!input.agent_id, name: input.tool_name, id: input.tool_use_id, tool,
   });
   const req = http.request({ host: '127.0.0.1', port, path: '/hook', method: 'POST', agent: false, timeout: LIMIT_MS, headers: { 'x-key': key, 'content-type': 'application/json' } }, res => res.resume());
   req.on('timeout', () => req.destroy()).on('error', () => {});

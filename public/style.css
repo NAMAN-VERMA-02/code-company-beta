@@ -33,6 +33,7 @@ button{background:none;border:0;cursor:pointer}
 
 .page{position:absolute;inset:0;padding:22px 28px;display:flex;flex-direction:column}
 .top{display:flex;justify-content:space-between;gap:16px;color:var(--green);font-weight:700;margin-bottom:12px}
+#ch{white-space:nowrap}.top .state{text-align:right}.top .asks,.top .asks b{color:#141b45}.asks{background:var(--yellow);padding:0 8px}
 .top b{color:var(--yellow)}
 .soft{font-size:13.5px;color:var(--soft)}
 .link{color:var(--yellow);font-size:13.5px;text-decoration:underline;text-underline-offset:4px;padding:4px 0;text-align:left}

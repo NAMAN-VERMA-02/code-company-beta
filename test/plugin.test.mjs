@@ -16,7 +16,8 @@ function start(t, home, port, ...args) {
 const freePort = () => new Promise(done => { const s = http.createServer().listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => done(port)); }); });
 
 test('the plugin listens to every start, step and end of a job, and Claude waits only at the start and the end', () => {
-  const { UserPromptExpansion: open, ...hooks } = json('hooks/hooks.json').hooks;
+  const { UserPromptExpansion: open, Notification: asks, ...hooks } = json('hooks/hooks.json').hooks;
+  assert.deepEqual([asks[0].matcher, asks[0].hooks], ['permission_prompt|elicitation_dialog|elicitation_url_dialog', hooks.PreToolUse[0].hooks]);
   assert.deepEqual(Object.fromEntries(Object.entries(hooks).map(([name, [{ matcher, hooks: [h] }]]) => { assert.deepEqual([matcher, h.command, h.args], [undefined, 'node', ['${CLAUDE_PLUGIN_ROOT}/hook.cjs']]); return [name, !!h.async]; })),
     { UserPromptSubmit: false, PreToolUse: true, PostToolUse: true, PostToolUseFailure: true, Stop: false, StopFailure: false, SessionEnd: false });
   assert.deepEqual([open[0].matcher, open[0].hooks[0].args], [`${json('.claude-plugin/plugin.json').name}:tv`, ['${CLAUDE_PLUGIN_ROOT}/open.mjs']]);

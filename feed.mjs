@@ -31,7 +31,7 @@ export function createFeed({ now = Date.now, changed = () => {} } = {}) {
   const sessions = new Map();
   const push = (s, step) => { s.steps.push({ at: now(), ...step }); if (s.steps.length > KEEP) s.steps.shift(); };
   function finish(s, text) {
-    s.working = false; s.ended = now();
+    s.working = false; s.ended = now(); s.asked = null;
     for (const x of s.steps) if (x.state === 'now') { x.state = 'cut'; x.why = `${x.why} Did not finish.`.trim(); }
     push(s, { id: `end${now()}`, kind: 'done', target: text, level: '', why: '' });
   }
@@ -39,10 +39,12 @@ export function createFeed({ now = Date.now, changed = () => {} } = {}) {
   function event(e) {
     if (!e.session) return;
     let s = sessions.get(e.session);
-    if (!s) sessions.set(e.session, s = { id: e.session, name: path.basename(e.cwd ?? '') || 'project', working: false, since: 0, last: 0, ended: 0, from: 0, codeTouched: false, steps: [] });
+    if (!s) sessions.set(e.session, s = { id: e.session, name: path.basename(e.cwd ?? '') || 'project', working: false, since: 0, last: 0, ended: 0, from: 0, asked: null, codeTouched: false, steps: [] });
     s.last = now(); s.transcript = e.transcript;
     const start = () => { if (!s.working) { s.working = true; s.since = now(); } };
-    if (e.event === 'UserPromptSubmit') { if (!s.working) s.codeTouched = false; s.from = sizeOf(e.transcript); start(); }
+    if (e.event === 'UserPromptSubmit') { if (!s.working) s.codeTouched = false; s.from = sizeOf(e.transcript); s.asked = null; start(); }
+    // Claude waits for you. The newest open step is the one it asks about.
+    if (e.event === 'Notification' && s.working) s.asked = { at: now(), id: s.steps.findLast(x => x.state === 'now')?.id };
     if (/ToolUse/.test(e.event)) {
       const before = e.event === 'PreToolUse', old = s.steps.find(x => x.id === e.id);
       // These hooks run in the background, so for a quick tool "starting" can arrive last. Then it has nothing new to say.
@@ -53,6 +55,9 @@ export function createFeed({ now = Date.now, changed = () => {} } = {}) {
         if (d.kind === 'edit' && !isTest(d.target) && !before && !failed) s.codeTouched = true;
         // Judged in full, shown in short.
         const step = { kind: d.kind, file: d.file, target: d.target.slice(0, 300), del: d.del, ins: d.ins, ...judge({ ...d, failed }, s.codeTouched), state: before ? 'now' : failed ? 'failed' : 'done' };
+        if (before && /^(AskUserQuestion|ExitPlanMode)$/.test(e.name)) s.asked = { at: now(), id: e.id };
+        // Answered: that step ended, or the main conversation went on. A helper working beside it says nothing about your answer.
+        else if (s.asked && (e.id === (s.asked.id ?? e.id) || (before && !e.agent))) s.asked = null;
         if (old) Object.assign(old, step); else push(s, { id: e.id, ...step, at: s.working ? now() : s.ended - 1 });
       }
     }
@@ -71,6 +76,6 @@ export function createFeed({ now = Date.now, changed = () => {} } = {}) {
       }
     },
     working: () => [...sessions.values()].some(s => s.working),
-    view: () => [...sessions.values()].sort((a, b) => b.working - a.working || b.last - a.last).slice(0, 5).map(({ id, name, working, since, steps }) => ({ id, name, working, since, steps })),
+    view: () => [...sessions.values()].sort((a, b) => b.working - a.working || b.last - a.last).slice(0, 5).map(({ id, name, working, since, asked, steps }) => ({ id, name, working, since, asked: asked?.at ?? 0, steps })),
   };
 }

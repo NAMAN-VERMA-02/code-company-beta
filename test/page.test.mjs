@@ -45,6 +45,10 @@ test('the page: steps, copying, sessions, meeting people', { skip: !CHROME && 'C
   assert.equal(await a.js('which.value'), 's1', 'a second busy session does not take the screen');
   await a.js(`which.value = 's2'; which.onchange()`); await a.sees(`steps.textContent.includes('other.py')`);
 
+  await hook('s1', 'Notification'); await a.sees(`document.querySelector('#show .state.asks')?.textContent.startsWith('Claude in s1 asked for you 0:0')`); assert.match(await a.js('document.title'), /^Claude in s1 asked for you - /);
+  assert.equal(await a.js(`getComputedStyle(document.querySelector('#show .asks b')).color === getComputedStyle(document.querySelector('#show .asks')).backgroundColor`), false, 'the time can be read');
+  await hook('s1', 'Stop'); await a.sees(`!document.querySelector('.asks')`);
+
   const join = line => `line.value = '${line}'; free.checked = true; setup.requestSubmit()`, b = await open(`${own}/#${KEY}`);
   await a.js(join('a shop in react')); await b.js(join('a game in react')); await a.sees('!room.hidden'); assert.equal(await text('#same'), 'You both wrote: react'); assert.equal(await text('#told'), '');
   await b.js(`msg.value = 'hello <i>you</i>'; say.requestSubmit()`); await a.sees(`talk.textContent.includes('They: hello <i>you</i>')`);
