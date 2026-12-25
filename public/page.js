@@ -40,7 +40,7 @@ function drawState() {
   const text = !online ? ['The TV is off. Type /code-company:tv in Claude Code'] : waits ? [`Claude${waits === s ? '' : ` in ${waits.name}`} asked for you `, ago(waits.asked), ' ago']
     : s?.working ? ['Claude is working, ', ago(s.since)] : [s?.steps.findLast(x => x.kind === 'done')?.target ?? 'Claude is not working'];
   for (const box of $.tv.querySelectorAll('.state')) { box.classList.toggle('asks', !!waits); box.replaceChildren(...text.map(t => t.cloneNode?.(true) ?? t)); }
-  document.title = `${text[0].replace(/[, ]+$/, '')} - Code Company`; // you see it on the tab while you are somewhere else
+  document.title = `${chat && !waits ? 'Someone is here' : text[0].replace(/[, ]+$/, '')} - Code Company`; // you see it on the tab while you are somewhere else
 }
 setInterval(drawState, 1000);
 
@@ -92,8 +92,8 @@ let chat = null, closing = 0, room = 0; // chat: { lang, foreign: [{ box, text }
 
 $.mine.replaceChildren(...LANGS.map(l => el('option', { value: l, textContent: names.of(l) })));
 $.mine.value = localStorage.lang ?? (LANGS.includes(navigator.language.slice(0, 2)) ? navigator.language.slice(0, 2) : 'en');
-$.line.value = localStorage.line ?? '';
-$.setup.onsubmit = e => { e.preventDefault(); localStorage.lang = $.mine.value; localStorage.line = $.line.value; act('join', { line: $.line.value, lang: $.mine.value, free: $.free.checked }); };
+$.line.value = localStorage.line ?? ''; $.code.value = localStorage.code ?? '';
+$.setup.onsubmit = e => { e.preventDefault(); localStorage.lang = $.mine.value; localStorage.line = $.line.value; const code = localStorage.code = $.code.value.trim(); $.codesay.hidden = true; act('join', { code, line: $.line.value, lang: $.mine.value, free: $.free.checked }); };
 for (const b of [$.stop, $.stop1]) b.onclick = () => act('stop');
 $.next.onclick = () => { if (performance.now() - chat?.since > 700) act('next'); }; // a click on its way when somebody new came is not for them
 $.say.onsubmit = e => { e.preventDefault(); const text = $.msg.value.trim(); if (text) { $.msg.value = ''; act('say', { text }).then(ok => { if (!ok) $.talk.append(el('li', { className: 'soft', textContent: 'Not sent, they were gone.' })); }); } };
@@ -104,13 +104,20 @@ function lobbyState({ state, others }) {
   $.room.hidden = true; $.setup.hidden = state !== 'off'; $.hold.hidden = state === 'off';
   if (state === 'off' || (was && was !== state)) ended = ''; // the goodbye stays until something changes
   was = state; if (state === 'off') $.rate1.hidden = $.report1.hidden = true;
-  $.holdline.textContent = ended || (state === 'resting' ? 'Your Claude is not working' : 'Looking for someone');
+  $.holdline.textContent = ended || (state === 'resting' ? 'Your Claude is not working' : state === 'away' ? 'Connecting to the room' : 'Looking for someone');
   $.holdmore.textContent = state === 'resting' ? 'You are back in the lobby when Claude starts its next job. Or press Stop, tick "I am free now" and look again.'
-    : others ? 'Others are here, but you met them a moment ago. It can take up to a minute.' : 'This beta has no online lobby yet, so nobody else can come. To try the chat, open a second TV and join there too.';
+    : state === 'away' ? 'If nobody was there for a while, the room needs about a minute to wake up.'
+    : others ? 'Others are here, but you met them a moment ago. It can take up to a minute.'
+    : localStorage.code ? 'Nobody else is here right now. You can do something else: the title of this tab tells you when somebody comes.' : 'Without an invite code nobody else can come. To try the chat, open a second TV and join there too.';
 }
 const bye = { next: ['', 'They went to the next person.'], stop: ['', 'They left.'], report: ['Reported. You two do not meet again while both TVs stay open.'], done: ['Your Claude is done, so the chat closed.', 'Their Claude is done, so the chat closed.'] };
 const lobby = {
   state: lobbyState,
+  /** The line to the online room. */
+  link({ problem }) {
+    if (problem === 'away') { const cut = !!chat; lobbyState({ state: 'away', others: 0 }); if (cut) $.holdline.textContent = ended = 'The line to the room was lost. Trying again.'; }
+    if (problem === 'code') { $.codesay.textContent = 'The room does not know this code.'; $.codesay.hidden = false; $.code.focus(); }
+  },
   met({ room: id, line, lang, why, same, again }) {
     snow(600); cover(false); $.hold.hidden = $.setup.hidden = true; $.room.hidden = $.rate1.hidden = $.report1.hidden = false;
     const before = room; room = id; was = ''; $.msg.value = ''; // half a message was for the last person

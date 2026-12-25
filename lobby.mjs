@@ -7,7 +7,7 @@ export const topics = line => new Set((line.toLowerCase().match(/[\p{L}\p{M}\p{N
 // shortcut: same words only, so "game" does not meet "jogo"; upgrade when people from two languages rarely match.
 export const inCommon = (a, b) => { const B = topics(b); return [...topics(a)].filter(w => B.has(w)); };
 
-// shortcut: a person is one open window and all of this is forgotten on restart; upgrade when there is a login.
+// shortcut: a person is one TV and all of this is forgotten on restart; upgrade when there is a login.
 export function createLobby({ send, now = Date.now }) {
   const people = new Map(), blocked = new Set(), friends = new Set(); let rooms = 0;
   const pair = (a, b) => [a, b].sort().join(' ');
@@ -16,7 +16,7 @@ export function createLobby({ send, now = Date.now }) {
 
   function tell(p) {
     if (p.room) return;
-    const state = !p.looking ? 'off' : here(p) ? 'looking' : 'resting', others = open().filter(o => o !== p && !blocked.has(pair(o.id, p.id))).length;
+    const state = !p.looking ? 'off' : here(p) ? 'looking' : 'resting', others = open().filter(o => o !== p && !blocked.has(pair(o.tv, p.tv))).length;
     if (p.told !== `${state} ${others}`) { p.told = `${state} ${others}`; send(p.id, { type: 'state', state, others }); }
   }
   const tellAll = () => people.forEach(tell);
@@ -27,8 +27,8 @@ export function createLobby({ send, now = Date.now }) {
   }
   /** The two who have most in common first, then those who waited longest. Nobody is kept waiting for a better match. */
   function match() {
-    const score = (a, b) => (friends.has(pair(a.id, b.id)) ? 100 : 0) + inCommon(a.line, b.line).length;
-    const may = (a, b) => !blocked.has(pair(a.id, b.id)) && !(now() - (a.skipped.get(b.id) ?? -Infinity) < NOT_AGAIN_MS);
+    const score = (a, b) => (friends.has(pair(a.tv, b.tv)) ? 100 : 0) + inCommon(a.line, b.line).length;
+    const may = (a, b) => !blocked.has(pair(a.tv, b.tv)) && !(now() - (a.skipped.get(b.tv) ?? -Infinity) < NOT_AGAIN_MS);
     for (;;) {
       // shortcut: compares everybody with everybody; upgrade when hundreds wait at once.
       const wait = open(), pairs = wait.flatMap((a, i) => wait.slice(i + 1).filter(b => may(a, b)).map(b => [a, b, score(a, b)]));
@@ -36,8 +36,8 @@ export function createLobby({ send, now = Date.now }) {
       const [a, b] = pairs.sort((x, y) => y[2] - x[2])[0]; // sort is stable, and "wait" starts with the longest wait
       const room = { id: ++rooms, a, b, closeAt: 0 };
       for (const [me, other] of [[a, b], [b, a]]) {
-        me.room = room; me.met = other.id; me.metIn = room.id; me.past.set(room.id, other.id);
-        send(me.id, { type: 'met', room: room.id, line: other.line, lang: other.lang, why: other.working ? 'claude' : 'free', same: inCommon(me.line, other.line), again: friends.has(pair(a.id, b.id)) });
+        me.room = room; me.met = other.id; me.metIn = room.id; me.past.set(room.id, other.tv);
+        send(me.id, { type: 'met', room: room.id, line: other.line, lang: other.lang, why: other.working ? 'claude' : 'free', same: inCommon(me.line, other.line), again: friends.has(pair(a.tv, b.tv)) });
       }
     }
     tellAll();
@@ -45,7 +45,7 @@ export function createLobby({ send, now = Date.now }) {
   const part = (p, why) => {
     if (!p.room) return;
     const { a, b } = p.room;
-    a.skipped.set(b.id, now()); b.skipped.set(a.id, now());
+    a.skipped.set(b.tv, now()); b.skipped.set(a.tv, now());
     end(p.room, why, p);
   };
 
@@ -66,18 +66,19 @@ export function createLobby({ send, now = Date.now }) {
     /** About any chat of this window: the other one may have left first, and the next person may already be here. */
     report(p, { room }) {
       const other = p.past.get(room); if (!other) return false;
-      blocked.add(pair(p.id, other)); friends.delete(pair(p.id, other)); if (p.room?.id === room) part(p, 'report');
+      blocked.add(pair(p.tv, other)); friends.delete(pair(p.tv, other)); if (p.room?.id === room) part(p, 'report');
     },
     again(p) {
-      const key = p.met && pair(p.id, p.met), other = people.get(p.met);
-      if (!key || blocked.has(key)) return false;
-      p.wants.add(p.met);
-      if (other?.wants.has(p.id)) { friends.add(key); for (const x of [p, other]) send(x.id, { type: 'again' }); }
+      const tv = p.past.get(p.metIn), key = pair(p.tv, tv), other = people.get(p.met);
+      if (!tv || blocked.has(key)) return false;
+      p.wants.add(tv);
+      if (other?.wants.has(p.tv)) { friends.add(key); for (const x of [p, other]) send(x.id, { type: 'again' }); }
     },
   };
 
   return {
-    enter(id, working) { people.set(id, { id, working, looking: false, free: false, line: '', lang: 'en', since: 0, room: null, met: null, metIn: 0, past: new Map(), skipped: new Map(), wants: new Set() }); tell(people.get(id)); },
+    /** tv: stays the same when a window comes back, so a report outlives a lost line. */
+    enter(id, working, tv = id) { people.set(id, { id, tv, working, looking: false, free: false, line: '', lang: 'en', since: 0, room: null, met: null, metIn: 0, past: new Map(), skipped: new Map(), wants: new Set() }); tell(people.get(id)); },
     leave(id) { const p = people.get(id); if (!p) return; people.delete(id); p.looking = false; part(p, 'stop'); match(); },
     act(id, what, data = {}) {
       const p = people.get(id);

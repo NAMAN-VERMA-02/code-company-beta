@@ -18,7 +18,7 @@
         <h1>What do you want to watch?</h1>
         <div id="apps">
           <button type="button" id="go1"><em>1</em><span><strong>Watch Claude</strong><small>See what is worth a look. Copy a correction with one click.</small></span></button>
-          <button type="button" id="go2"><em>2</em><span><strong>Meet someone</strong><small>Someone who is building too. In this beta that is you, in a second TV.</small></span></button>
+          <button type="button" id="go2"><em>2</em><span><strong>Meet someone</strong><small>Someone who is building too. For now with an invite code.</small></span></button>
         </div>
         <p class="soft">Runs on this computer. Uses none of your Claude limit.</p>
       </section>
@@ -36,14 +36,17 @@
 
           <div class="col" id="person">
             <form id="setup">
-              <h2>Meet someone who is building too</h2>
+              <h2>Meet another builder</h2>
               <label for="line">What are you building, in one line?</label>
               <input id="line" class="field" maxlength="120" autocomplete="off" required placeholder="a bus timetable in React">
               <label for="mine">I write in</label>
               <select id="mine" class="field"></select>
+              <label for="code">Invite code, if a friend gave you one</label>
+              <input id="code" class="field" maxlength="64" autocomplete="off" spellcheck="false" aria-describedby="codesay">
+              <p id="codesay" role="status" hidden></p>
               <label class="tick"><input type="checkbox" id="free"> <span>I am free now, even when Claude is not working</span></label>
               <button class="big">Find someone</button>
-              <p class="soft">They see this line and your language. Nothing from your code, files or prompts. This beta has no online lobby yet: open a second TV to try it.</p>
+              <p class="soft">They see this line and your language. Nothing from your code, files or prompts. Without a code you only meet yourself, in a second TV.</p>
             </form>
             <div id="hold" hidden>
               <h2 id="holdline" role="status"></h2>

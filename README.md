@@ -4,7 +4,7 @@ A small TV beside Claude Code. While your Claude works, watch what is worth a lo
 
 ![Channel 2: Claude's steps on the left, a chat with somebody who also builds in React on the right](docs/meet.png)
 
-**Beta.** It runs on one computer only: the second person is you, in a second window. There is no online lobby yet. The people and files in the pictures are made up.
+**Beta.** Meeting others works with an invite code, for a small group of friends. Without a code the second person is you, in a second window. The people and files in the pictures are made up.
 
 ## Try it
 
@@ -22,9 +22,9 @@ Whenever you want the TV:
 /code-company:tv
 ```
 
-It opens in Chrome. The command stops on your computer, so Claude never gets it. Give Claude a job and turn the knob to channel 1. For channel 2, click "Open a second TV" and tick "I am free now" there. Ten minutes after you close the last TV it switches itself off. `/plugin uninstall code-company` takes the hooks out. Only a small key file in `~/.code-company` stays, you can delete it.
+It opens in Chrome. The command stops on your computer, so Claude never gets it. Give Claude a job and turn the knob to channel 1. For channel 2, type the invite code a friend gave you. No code? Click "Open a second TV" and tick "I am free now" there. Ten minutes after you close the last TV it switches itself off. `/plugin uninstall code-company` takes the hooks out. Only a small key file in `~/.code-company` stays, you can delete it.
 
-The plugin shows every project you use Claude Code in, and nothing leaves your computer. Only want one project? Run this in its folder instead (Claude Code 2.1.292 or newer):
+The plugin shows every project you use Claude Code in, and all of that stays on your computer. Only want one project? Run this in its folder instead (Claude Code 2.1.292 or newer):
 
 ```
 claude plugin install code-company --marketplace NAMAN-VERMA-02/code-company-beta --scope local
@@ -54,11 +54,17 @@ The TV never calls a model and its hooks print nothing, so it adds nothing to wh
 - The other person sees the line you typed, your language, your messages, and when your Claude is working. Never code, file names, folders or prompts.
 - What they write never reaches your Claude. Nothing on the TV does, unless you paste it yourself.
 
-`test/walls.test.mjs` checks both. Both windows are yours for now, so each also shows your own channel 1. The server listens on 127.0.0.1 only and refuses every call without its random key, or from another website.
+`test/walls.test.mjs` checks both. The TV's own server listens on 127.0.0.1 only and refuses every call without its random key, or from another website.
+
+## The online room
+
+With an invite code, your line, your language, your messages and whether your Claude works go through our room, a small server at Render. It passes them on, writes nothing down and forgets everything when it restarts. Like every website, the host can see your internet address. The room gets a made-up number for your TV, so that a report still counts when you come back; the other person never sees it. Without a code, nothing goes there.
+
+Your own room: `ROOM_CODE=<at least 12 letters> node room.mjs` on any server, and `CODE_COMPANY_ROOM=<its address>` for the TV. `node tools/bots.mjs <address> <code>` sends thirty made-up visitors to it.
 
 ## Not ready for strangers
 
-Before this may go online it needs: a login (GitHub), 18 and over, somebody who reads reports, blocks that survive a restart, limits against spam, terms and a privacy page, legal advice, paid hosting, and enough people at the same hour that the room is not empty.
+The room is for friends with a code. Before strangers may come in it needs: a login (GitHub), 18 and over, somebody who reads reports, blocks that survive a restart, limits against spam, terms and a privacy page, legal advice, paid hosting, and enough people at the same hour that the room is not empty.
 
 ## Tests
 
